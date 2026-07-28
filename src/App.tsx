@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, UrgentNotification, SmtpConfig, ExecutiveSummaryStats, BuktiTindakLanjut } from './types';
 import { DEFAULT_SMTP_CONFIG } from './mockData';
-import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig } from './utils/gasApi';
+import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd } from './utils/gasApi';
 import { ThemeProvider } from './theme';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
@@ -444,12 +444,8 @@ export default function App() {
             {activeTab === 'opd_accounts' && user.role === 'admin' && (
               <OpdAccountManager
                 opdList={opdList}
-                onSelectOpdToSwitch={(opdId) => {
-                  setSelectedOpdId(opdId);
-                  setActiveTab('findings');
-                  showToast(`Beralih ke tampilan temuan OPD.`);
-                }}
-                onAddOpdAccount={(newOpd) => {
+                onAddOpdAccount={async (newOpd) => {
+                  await syncAddOpd(newOpd);
                   setOpdList(prev => [...prev, newOpd]);
                   showToast(`Akun OPD ${newOpd.kode} berhasil didaftarkan!`);
                 }}

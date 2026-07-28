@@ -181,6 +181,10 @@ function doPost(e) {
         sendDailyReminders();
         result.success = true;
         break;
+      case "addOpd":
+        addOpdSheet(body.opd);
+        result.success = true;
+        break;
       default: result.error = "Unknown action: " + body.action;
     }
   } catch (err) { result.error = err.toString(); }
@@ -275,6 +279,13 @@ function getSmtpConfig() {
     failureAlertRecipient: CONFIG.ADMIN_EMAIL,
     cronInterval: "Setiap Hari (08.00)",
     lastSheetSyncTime: Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss") };
+}
+
+function addOpdSheet(opd) {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_OPD);
+  if (!sheet) return;
+  sheet.appendRow([opd.kode, opd.nama, opd.email, opd.telepon, opd.penanggungJawab, opd.nip]);
 }
 
 /**

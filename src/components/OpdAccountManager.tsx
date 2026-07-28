@@ -8,20 +8,17 @@ import {
   Plus, 
   Check, 
   Copy, 
-  ExternalLink,
   ShieldAlert
 } from 'lucide-react';
 import { OPD } from '../types';
 
 interface OpdAccountManagerProps {
   opdList: OPD[];
-  onSelectOpdToSwitch: (opdId: string) => void;
   onAddOpdAccount: (opd: OPD) => void;
 }
 
 export const OpdAccountManager: React.FC<OpdAccountManagerProps> = ({
   opdList,
-  onSelectOpdToSwitch,
   onAddOpdAccount
 }) => {
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
@@ -132,14 +129,7 @@ export const OpdAccountManager: React.FC<OpdAccountManagerProps> = ({
                 {copiedAccount === opd.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedAccount === opd.id ? 'Kredensial Tersalin' : 'Salin Kredensial'}</span>
               </button>
-
-              <button
-                onClick={() => onSelectOpdToSwitch(opd.id)}
-                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition flex items-center gap-1"
-              >
-                <span>Masuk Akun</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
+              <span className="text-xs text-slate-400 font-medium">{opd.kode}</span>
             </div>
 
           </div>

@@ -66,3 +66,7 @@ export async function syncAddFinding(finding: AuditFinding): Promise<boolean> {
 export async function syncAddMultipleFindings(findings: AuditFinding[]): Promise<boolean> {
   return (await gasPost<{success: boolean}>('addMultipleFindings', { findings }))?.success ?? false;
 }
+
+export async function syncAddOpd(opd: OPD): Promise<boolean> {
+  return (await gasPost<{success: boolean}>('addOpd', { opd }))?.success ?? false;
+}
