@@ -145,6 +145,18 @@ function doGet(e) {
     switch (action) {
       case "getFindings": result.data = getFindings(); result.success = true; break;
       case "getOpds": result.data = getOpds(); result.success = true; break;
+      case "getDailyLogs": result.data = getDailyLogs(); result.success = true; break;
+      case "getEmailLogs": result.data = getEmailLogs(); result.success = true; break;
+      case "getSmtpConfig": result.data = getSmtpConfig(); result.success = true; break;
+      case "login":
+        var userRow = findUser(e.parameter.username, e.parameter.password);
+        if (userRow) {
+          result.data = { username: userRow[0], role: userRow[2], nama: userRow[3] };
+          result.success = true;
+        } else {
+          result.error = "Username atau password salah";
+        }
+        break;
       default: result.error = "Unknown action: " + action;
     }
   } catch (err) { result.error = err.toString(); }
@@ -218,6 +230,51 @@ function getOpds() {
       totalTemuan: 0, totalSelesai: 0 });
   }
   return result;
+}
+
+function getDailyLogs() {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_LOG_HARIAN);
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  var result = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[0]) continue;
+    result.push({ id: "VERIF-" + i, tanggal: r[0] || "",
+      verifikator: r[1] || "Sistem Otomatis Cron GAS",
+      statusLog: r[2] || "Lengkap",
+      jumlahEmailTerkirim: Number(r[3]) || 0,
+      jumlahEmailGagal: Number(r[4]) || 0,
+      catatanHarian: r[5] || "" });
+  }
+  return result;
+}
+
+function getEmailLogs() {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_LOG_EMAIL);
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  var result = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[0]) continue;
+    result.push({ id: "LOG-" + i, tglKirim: r[0] || "",
+      penerimaEmail: r[1] || "", subjek: r[2] || "",
+      status: r[3] || "Terkirim", pesanLog: r[4] || "",
+      sumberTrigger: r[5] || "Cron Otomatis" });
+  }
+  return result;
+}
+
+function getSmtpConfig() {
+  return { useGmailApi: true, smtpHost: "smtp.gmail.com",
+    smtpPort: 587, smtpUser: "inspektorat.sigantirugi@gmail.com",
+    senderName: CONFIG.SENDER_NAME, enableFailureAlert: true,
+    failureAlertRecipient: CONFIG.ADMIN_EMAIL,
+    cronInterval: "Setiap Hari (08.00)",
+    lastSheetSyncTime: Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss") };
 }
 
 /**

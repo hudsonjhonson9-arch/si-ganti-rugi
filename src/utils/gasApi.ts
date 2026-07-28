@@ -18,7 +18,7 @@ async function gasGet<T>(action: string): Promise<T | null> {
 async function gasPost<T>(action: string, payload: Record<string, unknown>): Promise<T | null> {
   try {
     const res = await fetch(DEPLOYMENT_URL, {
-      method: 'POST',
+      method: 'POST', mode: 'no-cors',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, ...payload })
     });
@@ -32,19 +32,7 @@ async function gasPost<T>(action: string, payload: Record<string, unknown>): Pro
 }
 
 export async function gasLogin(username: string, password: string): Promise<{username: string; role: string; nama: string} | null> {
-  try {
-    const res = await fetch(DEPLOYMENT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'login', username, password })
-    });
-    if (!res.ok) return null;
-    const result = await res.json().catch(() => null);
-    if (result?.success) return result.data;
-    return null;
-  } catch {
-    return null;
-  }
+  return gasGet<{username: string; role: string; nama: string}>(`login&username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`);
 }
 
 export async function fetchFindings(): Promise<AuditFinding[]> {
