@@ -28,9 +28,17 @@ import { ProofUploadModal } from './components/ProofUploadModal';
 import { PushNotificationModal } from './components/PushNotificationModal';
 
 export default function App() {
-  const [user, setUser] = useState<{username: string; role: string; nama: string} | null>(null);
+  const [user, setUser] = useState<{username: string; role: string; nama: string} | null>(() => {
+    const saved = localStorage.getItem('sigantirugi-user');
+    return saved ? JSON.parse(saved) : null;
+  });
   const [selectedOpdId, setSelectedOpdId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<string>('overview');
+
+  const saveUser = (u: {username: string; role: string; nama: string}) => {
+    localStorage.setItem('sigantirugi-user', JSON.stringify(u));
+    setUser(u);
+  };
 
   // Core Application Datasets
   const [findings, setFindings] = useState<AuditFinding[]>([]);
@@ -297,7 +305,7 @@ export default function App() {
   return (
     <ThemeProvider>
       {!user ? (
-        <LoginPage onLogin={setUser} />
+        <LoginPage onLogin={saveUser} />
       ) : (
         <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-sky-500 selection:text-white">
           
@@ -361,8 +369,8 @@ export default function App() {
                   activeTab === 'gas_logs' ? 'bg-indigo-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
                 }`}
               >
-                <Code2 className="w-4 h-4" />
-                <span>Google Apps Script (.gs) & SMTP</span>
+            <Code2 className="w-4 h-4" />
+            <span>Riwayat Verif & Log Pengiriman</span>
               </button>
 
               {user.role === 'admin' && (
@@ -385,16 +393,15 @@ export default function App() {
             
             {/* Tab 1: Overview Dashboard */}
             {activeTab === 'overview' && (
-              <OverviewDashboard
-                stats={stats}
-                dailyLogs={dailyLogs}
-                recentEmailLogs={recentEmailLogs}
-                smtpConfig={smtpConfig}
-                onTriggerEmailCron={handleTriggerEmailCron}
-                isTriggering={isTriggeringGasCron}
-                onNavigateTab={setActiveTab}
-                onOpenFailureAlert={() => setIsUrgentModalOpen(true)}
-              />
+            <OverviewDashboard
+              stats={stats}
+              dailyLogs={dailyLogs}
+              recentEmailLogs={recentEmailLogs}
+              onTriggerEmailCron={handleTriggerEmailCron}
+              isTriggering={isTriggeringGasCron}
+              onNavigateTab={setActiveTab}
+              onOpenFailureAlert={() => setIsUrgentModalOpen(true)}
+            />
             )}
 
             {/* Tab 2: Findings Table */}
@@ -424,16 +431,14 @@ export default function App() {
             )}
 
             {/* Tab 4: Google Apps Script & Logs */}
-            {activeTab === 'gas_logs' && (
-              <AppsScriptLogPanel
-                dailyLogs={dailyLogs}
-                recentEmailLogs={recentEmailLogs}
-                smtpConfig={smtpConfig}
-                onUpdateSmtpConfig={(updated) => setSmtpConfig(prev => ({ ...prev, ...updated }))}
-                onTriggerEmailCron={handleTriggerEmailCron}
-                isTriggering={isTriggeringGasCron}
-              />
-            )}
+          {activeTab === 'gas_logs' && (
+            <AppsScriptLogPanel
+              dailyLogs={dailyLogs}
+              recentEmailLogs={recentEmailLogs}
+              onTriggerEmailCron={handleTriggerEmailCron}
+              isTriggering={isTriggeringGasCron}
+            />
+          )}
 
             {/* Tab 5: OPD Accounts */}
             {activeTab === 'opd_accounts' && user.role === 'admin' && (

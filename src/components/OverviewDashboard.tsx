@@ -11,16 +11,14 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ShieldAlert,
-  Send,
-  Database
+  Send
 } from 'lucide-react';
-import { AuditFinding, LogVerifikasiHarian, LogEmail, ExecutiveSummaryStats, SmtpConfig } from '../types';
+import { AuditFinding, LogVerifikasiHarian, LogEmail, ExecutiveSummaryStats } from '../types';
 
 interface OverviewDashboardProps {
   stats: ExecutiveSummaryStats;
   dailyLogs: LogVerifikasiHarian[];
   recentEmailLogs: LogEmail[];
-  smtpConfig: SmtpConfig;
   onTriggerEmailCron: () => void;
   isTriggering: boolean;
   onNavigateTab: (tab: string) => void;
@@ -31,7 +29,6 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   stats,
   dailyLogs,
   recentEmailLogs,
-  smtpConfig,
   onTriggerEmailCron,
   isTriggering,
   onNavigateTab,
@@ -45,23 +42,17 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   return (
     <div className="space-y-6">
       
-      {/* Top Banner: Status Server GAS & Cron Auto Reminder */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-white shadow-xl bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950">
+      {/* Top Banner: Ringkasan Dashboard */}
+      <div className="bg-gradient-to-br from-[var(--surface)] to-[var(--bg-primary)] border border-[var(--border)] rounded-2xl p-5 shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start space-x-4">
             <div className="p-3 bg-blue-600/20 text-blue-400 rounded-xl border border-blue-500/30">
-              <Database className="w-8 h-8" />
+              <RefreshCw className="w-8 h-8" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-lg font-bold text-white">Monitoring Otomatisasi Google Apps Script (GAS) & Gmail SMTP</h2>
-                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Terhubung
-                </span>
-              </div>
-              <p className="text-xs text-slate-300 mt-1">
-                Protokol SMTP: <strong className="text-sky-300">{smtpConfig.smtpHost}:{smtpConfig.smtpPort}</strong> ({smtpConfig.smtpUser}) | Sync Sheet Terakhir: <span className="text-slate-400">{smtpConfig.lastSheetSyncTime}</span>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Dashboard Pengingat & Tindak Lanjut</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-1">
+                Total {stats.totalFindings} temuan | {stats.totalSelesai} selesai | {stats.totalBelum} belum ditindaklanjuti
               </p>
             </div>
           </div>
@@ -73,13 +64,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white rounded-xl text-xs font-semibold shadow-lg transition flex items-center space-x-2 disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${isTriggering ? 'animate-spin' : ''}`} />
-              <span>{isTriggering ? 'Mengirim Email...' : 'Jalankan Pengingat Sekarang'}</span>
-            </button>
-            <button
-              onClick={() => onNavigateTab('gas_logs')}
-              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-medium transition"
-            >
-              Konfigurasi GAS
+              <span>{isTriggering ? 'Mengirim Email...' : 'Kirim Pengingat Sekarang'}</span>
             </button>
           </div>
         </div>
