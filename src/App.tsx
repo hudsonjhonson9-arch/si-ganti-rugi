@@ -6,7 +6,6 @@ import {
   Code2, 
   Users, 
   ShieldCheck, 
-  Mail, 
   Bell, 
   CheckCircle2, 
   AlertTriangle,
@@ -16,6 +15,7 @@ import {
 import { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, UrgentNotification, SmtpConfig, ExecutiveSummaryStats, BuktiTindakLanjut } from './types';
 import { DEFAULT_SMTP_CONFIG } from './mockData';
 import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig } from './utils/gasApi';
+import { ThemeProvider } from './theme';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { OverviewDashboard } from './components/OverviewDashboard';
@@ -294,206 +294,207 @@ export default function App() {
     }, 1500);
   };
 
-  if (!user) return <LoginPage onLogin={setUser} />;
-
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white">
-      
-      {/* Toast Floating Alert */}
-      {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 border-2 border-sky-500 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-bold animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Top Navigation */}
-      <Navbar
-        userName={user.nama}
-        userRole={user.role}
-        opdList={opdList}
-        selectedOpdId={selectedOpdId}
-        onOpdSelect={setSelectedOpdId}
-        urgentNotifications={urgentNotifications}
-        onMarkNotificationRead={handleMarkNotifRead}
-        onOpenUrgentModal={() => setIsUrgentModalOpen(true)}
-        isGasActive={isGasConnected}
-        onTriggerGasManual={handleTriggerEmailCron}
-        isTriggering={isTriggeringGasCron}
-      />
-
-      {/* Secondary Main Navigation Tabs Bar */}
-      <nav className="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex space-x-1 sm:space-x-3 text-xs font-bold overflow-x-auto py-2">
+    <ThemeProvider>
+      {!user ? (
+        <LoginPage onLogin={setUser} />
+      ) : (
+        <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-sky-500 selection:text-white">
           
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
-              activeTab === 'overview' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Dashboard Pengingat & Logs</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('findings')}
-            className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
-              activeTab === 'findings' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Tindak Lanjut Temuan LHP</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('analytics')}
-            className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
-              activeTab === 'analytics' ? 'bg-amber-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" />
-            <span>Dashboard Analitik Pimpinan</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('gas_logs')}
-            className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
-              activeTab === 'gas_logs' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-            }`}
-          >
-            <Code2 className="w-4 h-4" />
-            <span>Google Apps Script (.gs) & SMTP</span>
-          </button>
-
-          {user.role === 'admin' && (
-            <button
-              onClick={() => setActiveTab('opd_accounts')}
-              className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
-                activeTab === 'opd_accounts' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              <span>Akun & Akses OPD</span>
-            </button>
+          {/* Toast Floating Alert */}
+          {toastMessage && (
+            <div className="fixed bottom-5 right-5 z-50 bg-[var(--surface)] border-2 border-sky-500 text-[var(--text-primary)] px-4 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-bold animate-bounce">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
           )}
 
-        </div>
-      </nav>
-
-      {/* Main Content Workspace */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {/* Tab 1: Overview Dashboard */}
-        {activeTab === 'overview' && (
-          <OverviewDashboard
-            stats={stats}
-            dailyLogs={dailyLogs}
-            recentEmailLogs={recentEmailLogs}
-            smtpConfig={smtpConfig}
-            onTriggerEmailCron={handleTriggerEmailCron}
-            isTriggering={isTriggeringGasCron}
-            onNavigateTab={setActiveTab}
-            onOpenFailureAlert={() => setIsUrgentModalOpen(true)}
-          />
-        )}
-
-        {/* Tab 2: Findings Table */}
-        {activeTab === 'findings' && (
-          <FindingsTable
-            findings={findings}
+          {/* Top Navigation */}
+          <Navbar
+            userName={user.nama}
+            userRole={user.role}
             opdList={opdList}
-        userRole={user.role}
-            currentOpdId={selectedOpdId}
-            onSendManualEmail={handleSendManualEmail}
-            onOpenProofModal={handleOpenProofModal}
-            onOpenAddModal={() => setIsImportModalOpen(true)}
+            selectedOpdId={selectedOpdId}
+            onOpdSelect={setSelectedOpdId}
+            urgentNotifications={urgentNotifications}
+            onMarkNotificationRead={handleMarkNotifRead}
+            onOpenUrgentModal={() => setIsUrgentModalOpen(true)}
+          />
+
+          {/* Secondary Main Navigation Tabs Bar */}
+          <nav className="bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto flex space-x-1 sm:space-x-3 text-xs font-bold overflow-x-auto py-2">
+              
+              <button
+                onClick={() => setActiveTab('overview')}
+                className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
+                  activeTab === 'overview' ? 'bg-blue-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Dashboard Pengingat & Logs</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('findings')}
+                className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
+                  activeTab === 'findings' ? 'bg-blue-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                }`}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Tindak Lanjut Temuan LHP</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('analytics')}
+                className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
+                  activeTab === 'analytics' ? 'bg-amber-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                }`}
+              >
+                <BarChart3 className="w-4 h-4" />
+                <span>Dashboard Analitik Pimpinan</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('gas_logs')}
+                className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
+                  activeTab === 'gas_logs' ? 'bg-indigo-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                }`}
+              >
+                <Code2 className="w-4 h-4" />
+                <span>Google Apps Script (.gs) & SMTP</span>
+              </button>
+
+              {user.role === 'admin' && (
+                <button
+                  onClick={() => setActiveTab('opd_accounts')}
+                  className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
+                    activeTab === 'opd_accounts' ? 'bg-blue-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Akun & Akses OPD</span>
+                </button>
+              )}
+
+            </div>
+          </nav>
+
+          {/* Main Content Workspace */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            {/* Tab 1: Overview Dashboard */}
+            {activeTab === 'overview' && (
+              <OverviewDashboard
+                stats={stats}
+                dailyLogs={dailyLogs}
+                recentEmailLogs={recentEmailLogs}
+                smtpConfig={smtpConfig}
+                onTriggerEmailCron={handleTriggerEmailCron}
+                isTriggering={isTriggeringGasCron}
+                onNavigateTab={setActiveTab}
+                onOpenFailureAlert={() => setIsUrgentModalOpen(true)}
+              />
+            )}
+
+            {/* Tab 2: Findings Table */}
+            {activeTab === 'findings' && (
+              <FindingsTable
+                findings={findings}
+                opdList={opdList}
+            userRole={user.role}
+                currentOpdId={selectedOpdId}
+                onSendManualEmail={handleSendManualEmail}
+                onOpenProofModal={handleOpenProofModal}
+                onOpenAddModal={() => setIsImportModalOpen(true)}
+                onVerifyProof={handleVerifyProof}
+                isSendingEmail={isSendingEmailFindingId}
+              />
+            )}
+
+            {/* Tab 3: Executive Analytics */}
+            {activeTab === 'analytics' && (
+              <ExecutiveAnalytics
+                findings={findings}
+                opdList={opdList}
+                stats={stats}
+                onSendPeriodicReport={handleSendPeriodicReport}
+                isSendingReport={isSendingPeriodicReport}
+              />
+            )}
+
+            {/* Tab 4: Google Apps Script & Logs */}
+            {activeTab === 'gas_logs' && (
+              <AppsScriptLogPanel
+                dailyLogs={dailyLogs}
+                recentEmailLogs={recentEmailLogs}
+                smtpConfig={smtpConfig}
+                onUpdateSmtpConfig={(updated) => setSmtpConfig(prev => ({ ...prev, ...updated }))}
+                onTriggerEmailCron={handleTriggerEmailCron}
+                isTriggering={isTriggeringGasCron}
+              />
+            )}
+
+            {/* Tab 5: OPD Accounts */}
+            {activeTab === 'opd_accounts' && user.role === 'admin' && (
+              <OpdAccountManager
+                opdList={opdList}
+                onSelectOpdToSwitch={(opdId) => {
+                  setSelectedOpdId(opdId);
+                  setActiveTab('findings');
+                  showToast(`Beralih ke tampilan temuan OPD.`);
+                }}
+                onAddOpdAccount={(newOpd) => {
+                  setOpdList(prev => [...prev, newOpd]);
+                  showToast(`Akun OPD ${newOpd.kode} berhasil didaftarkan!`);
+                }}
+              />
+            )}
+
+          </main>
+
+          {/* Modals */}
+          <DataImportModal
+            isOpen={isImportModalOpen}
+            onClose={() => setIsImportModalOpen(false)}
+            opdList={opdList}
+            onAddFinding={handleAddFinding}
+            onAddMultipleFindings={handleAddMultipleFindings}
+          />
+
+          <ProofUploadModal
+            finding={selectedFindingForProof}
+            isOpen={isProofModalOpen}
+            onClose={() => setIsProofModalOpen(false)}
+            userRole={user.role}
+            onUploadProof={handleUploadProof}
             onVerifyProof={handleVerifyProof}
-            isSendingEmail={isSendingEmailFindingId}
           />
-        )}
 
-        {/* Tab 3: Executive Analytics */}
-        {activeTab === 'analytics' && (
-          <ExecutiveAnalytics
+          <PushNotificationModal
+            isOpen={isUrgentModalOpen}
+            onClose={() => setIsUrgentModalOpen(false)}
+            urgentNotifications={urgentNotifications}
+            opdList={opdList}
             findings={findings}
-            opdList={opdList}
-            stats={stats}
-            onSendPeriodicReport={handleSendPeriodicReport}
-            isSendingReport={isSendingPeriodicReport}
+            failedEmailLogs={recentEmailLogs.filter(l => l.status === 'Gagal')}
+            onSendPushAlert={handleSendPushAlert}
           />
-        )}
 
-        {/* Tab 4: Google Apps Script & Logs */}
-        {activeTab === 'gas_logs' && (
-          <AppsScriptLogPanel
-            dailyLogs={dailyLogs}
-            recentEmailLogs={recentEmailLogs}
-            smtpConfig={smtpConfig}
-            onUpdateSmtpConfig={(updated) => setSmtpConfig(prev => ({ ...prev, ...updated }))}
-            onTriggerEmailCron={handleTriggerEmailCron}
-            isTriggering={isTriggeringGasCron}
-          />
-        )}
+          {/* Footer */}
+          <footer className="bg-[var(--surface)] border-t border-[var(--border)] text-[var(--text-muted)] text-xs py-6 mt-12">
+            <div className="max-w-7xl mx-auto px-4 text-center space-y-2">
+              <p className="font-bold text-[var(--text-secondary)]">
+                SiGantiRugi — Sistem Pengingat & Tindak Lanjut Temuan Kerugian Daerah
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Inspektorat Daerah Kabupaten/Kota | Terintegrasi Google Apps Script, Gmail SMTP Protocol, & Google Sheets
+              </p>
+            </div>
+          </footer>
 
-        {/* Tab 5: OPD Accounts */}
-        {activeTab === 'opd_accounts' && user.role === 'admin' && (
-          <OpdAccountManager
-            opdList={opdList}
-            onSelectOpdToSwitch={(opdId) => {
-              setSelectedOpdId(opdId);
-              setActiveTab('findings');
-              showToast(`Beralih ke tampilan temuan OPD.`);
-            }}
-            onAddOpdAccount={(newOpd) => {
-              setOpdList(prev => [...prev, newOpd]);
-              showToast(`Akun OPD ${newOpd.kode} berhasil didaftarkan!`);
-            }}
-          />
-        )}
-
-      </main>
-
-      {/* Modals */}
-      <DataImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        opdList={opdList}
-        onAddFinding={handleAddFinding}
-        onAddMultipleFindings={handleAddMultipleFindings}
-      />
-
-      <ProofUploadModal
-        finding={selectedFindingForProof}
-        isOpen={isProofModalOpen}
-        onClose={() => setIsProofModalOpen(false)}
-        userRole={user.role}
-        onUploadProof={handleUploadProof}
-        onVerifyProof={handleVerifyProof}
-      />
-
-      <PushNotificationModal
-        isOpen={isUrgentModalOpen}
-        onClose={() => setIsUrgentModalOpen(false)}
-        urgentNotifications={urgentNotifications}
-        opdList={opdList}
-        findings={findings}
-        failedEmailLogs={recentEmailLogs.filter(l => l.status === 'Gagal')}
-        onSendPushAlert={handleSendPushAlert}
-      />
-
-      {/* Footer */}
-      <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 text-xs py-6 mt-12">
-        <div className="max-w-7xl mx-auto px-4 text-center space-y-2">
-          <p className="font-bold text-slate-300">
-            SiGantiRugi — Sistem Pengingat & Tindak Lanjut Temuan Kerugian Daerah
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Inspektorat Daerah Kabupaten/Kota | Terintegrasi Google Apps Script, Gmail SMTP Protocol, & Google Sheets
-          </p>
         </div>
-      </footer>
-
-    </div>
+      )}
+    </ThemeProvider>
   );
 }

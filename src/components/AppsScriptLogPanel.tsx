@@ -52,7 +52,7 @@ export const AppsScriptLogPanel: React.FC<AppsScriptLogPanelProps> = ({
         <button
           onClick={() => setActiveSubTab('daily_logs')}
           className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
-            activeSubTab === 'daily_logs' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:bg-slate-100'
+            activeSubTab === 'daily_logs' ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow' : 'text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -62,7 +62,7 @@ export const AppsScriptLogPanel: React.FC<AppsScriptLogPanelProps> = ({
         <button
           onClick={() => setActiveSubTab('email_logs')}
           className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
-            activeSubTab === 'email_logs' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:bg-slate-100'
+            activeSubTab === 'email_logs' ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow' : 'text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
           <Send className="w-4 h-4 text-sky-400" />
@@ -72,7 +72,7 @@ export const AppsScriptLogPanel: React.FC<AppsScriptLogPanelProps> = ({
         <button
           onClick={() => setActiveSubTab('script_code')}
           className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
-            activeSubTab === 'script_code' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:bg-slate-100'
+            activeSubTab === 'script_code' ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow' : 'text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
           <Code2 className="w-4 h-4 text-amber-400" />
@@ -82,7 +82,7 @@ export const AppsScriptLogPanel: React.FC<AppsScriptLogPanelProps> = ({
         <button
           onClick={() => setActiveSubTab('smtp_settings')}
           className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
-            activeSubTab === 'smtp_settings' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:bg-slate-100'
+            activeSubTab === 'smtp_settings' ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow' : 'text-[var(--text-muted)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
           <Server className="w-4 h-4 text-indigo-400" />
@@ -121,7 +121,7 @@ export const AppsScriptLogPanel: React.FC<AppsScriptLogPanelProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-900 text-white font-semibold uppercase text-[10px]">
+              <thead className="bg-[var(--surface)] text-[var(--text-primary)] font-semibold uppercase text-[10px]">
                 <tr>
                   <th className="py-3 px-4">Tanggal Verifikasi</th>
                   <th className="py-3 px-4">Verifikator / Triggers</th>
@@ -167,7 +167,7 @@ export const AppsScriptLogPanel: React.FC<AppsScriptLogPanelProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-900 text-white font-semibold uppercase text-[10px]">
+              <thead className="bg-[var(--surface)] text-[var(--text-primary)] font-semibold uppercase text-[10px]">
                 <tr>
                   <th className="py-3 px-4">Waktu Kirim</th>
                   <th className="py-3 px-4">Email Penerima (OPD)</th>

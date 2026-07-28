@@ -27,34 +27,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
+    <div className="min-h-screen bg-[var(--bg-primary)] flex items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-sky-500 p-0.5 shadow-lg mb-4">
-            <div className="w-full h-full bg-slate-900 rounded-[14px] flex items-center justify-center">
+            <div className="w-full h-full bg-[var(--bg-primary)] rounded-[14px] flex items-center justify-center">
               <ShieldCheck className="w-9 h-9 text-sky-400" />
             </div>
           </div>
-          <h1 className="text-xl font-bold text-white">SiGantiRugi</h1>
-          <p className="text-xs text-slate-400 mt-1">Sistem Pengingat & Tindak Lanjut<br />Temuan Kerugian Daerah</p>
+          <h1 className="text-xl font-bold text-[var(--text-primary)]">SiGantiRugi</h1>
+          <p className="text-xs text-[var(--text-muted)] mt-1">Sistem Pengingat & Tindak Lanjut<br />Temuan Kerugian Daerah</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Username</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Username</label>
             <input
               type="text" value={username}
               onChange={e => setUsername(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+              className="w-full px-4 py-2.5 bg-[var(--bg-tertiary)] border border-[var(--border)] rounded-xl text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:ring-2 focus:ring-sky-500 focus:outline-none"
               placeholder="Masukkan username"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Password</label>
             <input
               type="password" value={password}
               onChange={e => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+              className="w-full px-4 py-2.5 bg-[var(--bg-tertiary)] border border-[var(--border)] rounded-xl text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:ring-2 focus:ring-sky-500 focus:outline-none"
               placeholder="Masukkan password"
             />
           </div>
@@ -79,7 +79,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
           </button>
         </form>
 
-        <p className="text-[10px] text-slate-600 text-center mt-6">
+        <p className="text-[10px] text-[var(--text-muted)] opacity-50 text-center mt-6">
           Inspektorat Daerah Kabupaten/Kota<br />Terintegrasi Google Apps Script
         </p>
       </div>

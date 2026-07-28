@@ -63,11 +63,11 @@ export const PushNotificationModal: React.FC<PushNotificationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-[var(--surface)] w-full max-w-3xl rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden my-8">
         
         {/* Header Modal */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[var(--bg-secondary)] text-[var(--text-primary)] flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Radio className="w-5 h-5 text-rose-400 animate-pulse" />
             <h3 className="font-bold text-base">Pusat Notifikasi Push Mendesak & Troubleshooting Kendala Teknis</h3>

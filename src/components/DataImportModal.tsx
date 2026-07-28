@@ -168,11 +168,11 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-[var(--surface)] w-full max-w-2xl rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden my-8">
         
         {/* Header Modal */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[var(--bg-secondary)] text-[var(--text-primary)] flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <PlusCircle className="w-5 h-5 text-sky-400" />
             <h3 className="font-bold text-base">Input Data Temuan Audit Baru</h3>

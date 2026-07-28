@@ -148,9 +148,9 @@ export const OpdAccountManager: React.FC<OpdAccountManagerProps> = ({
 
       {/* Add OPD Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4">
-            <h3 className="font-bold text-slate-900 text-base">Tambah Akun OPD Pengampu Baru</h3>
+        <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[var(--surface)] w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4 border border-[var(--border)]">
+            <h3 className="font-bold text-[var(--text-primary)] text-base">Tambah Akun OPD Pengampu Baru</h3>
             <form onSubmit={handleCreateOpd} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Nama Perangkat Daerah</label>

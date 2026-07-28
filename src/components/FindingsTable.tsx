@@ -208,7 +208,7 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-900 text-white font-semibold uppercase text-[11px] tracking-wider">
+            <thead className="bg-[var(--surface)] text-[var(--text-primary)] font-semibold uppercase text-[11px] tracking-wider">
               <tr>
                 <th className="py-3.5 px-4">No LHP / Jenis Temuan</th>
                 <th className="py-3.5 px-4">OPD / Penanggung Jawab</th>
