@@ -105,7 +105,119 @@ function setupSpreadsheetDatabase() {
   sheetHarian.getRange(1, 1, 1, headersHarian.length).setValues([headersHarian])
     .setBackground("#701a75").setFontColor("#ffffff").setFontWeight("bold");
 
+  // 5. Sheet Users (Login Authentication)
+  let sheetUsers = ss.getSheetByName("Users");
+  if (!sheetUsers) {
+    sheetUsers = ss.insertSheet("Users");
+  } else {
+    sheetUsers.clear();
+  }
+  const headersUsers = ["USERNAME", "PASSWORD", "ROLE", "NAMA"];
+  sheetUsers.getRange(1, 1, 1, headersUsers.length).setValues([headersUsers])
+    .setBackground("#7c3aed").setFontColor("#ffffff").setFontWeight("bold");
+  sheetUsers.getRange(2, 1, 1, 4).setValues([
+    ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumatera Barat"]
+  ]);
+
   Logger.log("✅ Database Spreadsheet SiGantiRugi berhasil dibuat ulang!");
+}
+
+// ─── AUTH ──────────────────────────────────────────────────────
+
+function findUser(username, password) {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName("Users");
+  if (!sheet) return null;
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (r[0] === username && r[1] === password) return r;
+  }
+  return null;
+}
+
+// ─── WEB APP ───────────────────────────────────────────────────
+
+function doGet(e) {
+  var action = e.parameter.action;
+  var result = { success: false, data: null, error: null };
+  try {
+    switch (action) {
+      case "getFindings": result.data = getFindings(); result.success = true; break;
+      case "getOpds": result.data = getOpds(); result.success = true; break;
+      default: result.error = "Unknown action: " + action;
+    }
+  } catch (err) { result.error = err.toString(); }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var result = { success: false, data: null, error: null };
+  try {
+    var body = JSON.parse(e.postData.contents);
+    switch (body.action) {
+      case "login":
+        var userRow = findUser(body.username, body.password);
+        if (userRow) {
+          result.data = { username: userRow[0], role: userRow[2], nama: userRow[3] };
+          result.success = true;
+        } else {
+          result.error = "Username atau password salah";
+        }
+        break;
+      case "sendReminders":
+        sendDailyReminders();
+        result.success = true;
+        break;
+      default: result.error = "Unknown action: " + body.action;
+    }
+  } catch (err) { result.error = err.toString(); }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ─── READERS ───────────────────────────────────────────────────
+
+function getFindings() {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  var result = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[0]) continue;
+    result.push({
+      id: r[0] || "", noLhp: r[1] || "", tahun: r[2] || 2026,
+      jenisTemuan: r[3] || "Temuan Keuangan", kategori: r[3] || "Temuan Keuangan",
+      opdId: "", opdNama: r[5] || "", opdEmail: r[6] || "",
+      judulTemuan: r[7] || "", detailTemuan: r[8] || "", rekomendasi: r[9] || "",
+      nilaiRekomendasiRupiah: Number(r[10]) || 0, nilaiDisetorRupiah: Number(r[11]) || 0,
+      tglTemuan: r[13] || "", tglBatasWaktu: r[14] || "",
+      statusTindakLanjut: r[15] || "Belum TL",
+      statusPengirimanEmail: r[16] || "Pending",
+      tglPengirimanTerakhir: r[17] || "",
+      isMendesak: (r[18] || "").toString().toUpperCase() === "YA",
+      buktiList: [], logEmailList: []
+    });
+  }
+  return result;
+}
+
+function getOpds() {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_OPD);
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  var result = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[0]) continue;
+    result.push({ id: "opd-" + r[0], nama: r[1] || "", kode: r[0] || "",
+      email: r[2] || "", telepon: r[3] || "", penanggungJawab: r[4] || "",
+      nip: r[5] || "", passwordDefault: r[0].toLowerCase() + "2026*",
+      totalTemuan: 0, totalSelesai: 0 });
+  }
+  return result;
 }
 
 /**
