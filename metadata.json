@@ -1,0 +1,6 @@
+{
+  "name": "SiGantiRugi - Sistem Pengingat & Tindak Lanjut Temuan Kerugian Daerah",
+  "description": "Aplikasi pengawasan, pengingat otomatis Google Apps Script, pelacakan tindak lanjut temuan audit OPD, dashboard analitik pimpinan, dan ekspor laporan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
