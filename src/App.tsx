@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, UrgentNotification, SmtpConfig, ExecutiveSummaryStats, BuktiTindakLanjut } from './types';
 import { DEFAULT_SMTP_CONFIG } from './mockData';
-import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd } from './utils/gasApi';
+import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd, syncAddFinding, syncAddMultipleFindings } from './utils/gasApi';
 import { ThemeProvider } from './theme';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
@@ -217,11 +217,13 @@ export default function App() {
   // Adding New Findings
   const handleAddFinding = (newFinding: AuditFinding) => {
     setFindings(prev => [newFinding, ...prev]);
+    syncAddFinding(newFinding);
     showToast(`Temuan baru ${newFinding.noLhp} berhasil ditambahkan!`);
   };
 
   const handleAddMultipleFindings = (newFindingsList: AuditFinding[]) => {
     setFindings(prev => [...newFindingsList, ...prev]);
+    syncAddMultipleFindings(newFindingsList);
     showToast(`${newFindingsList.length} temuan berhasil diimpor dari file Excel!`);
   };
 

@@ -17,6 +17,7 @@ export interface LhpFindingDraft {
   nilaiRekomendasi: number;
   opdId: string;
   opdNama: string;
+  pegawaiList?: { nama: string; nip: string; jabatan: string }[];
 }
 
 export interface LhpParseResult {
@@ -54,10 +55,71 @@ function toRupiah(cell: unknown): number {
   return isNaN(n) ? 0 : n;
 }
 
+function normOpd(s: string): string {
+  return String(s).replace(/\s*:\s*$/, '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function findOpd(opdList: OPD[], rawName: string): OPD | undefined {
+  const n = normOpd(rawName);
+  if (!n) return undefined;
+  return opdList.find(o => normOpd(o.nama) === n)
+    || opdList.find(o => normOpd(o.nama).includes(n) || n.includes(normOpd(o.nama)));
+}
+
+// Format flat-table (template impor OPD/LKPD): baris 1 = header kolom, tiap baris = satu temuan.
+function parseFlatTable(rows: (string | number)[][], opdList: OPD[]): LhpParseResult {
+  const hdr = rows[0].map(c => String(c ?? '').trim().toLowerCase());
+  const col = (names: string[]) => hdr.findIndex(h => names.some(x => h.startsWith(x)));
+
+  const cNoLhp = col(['no lhp']), cTahun = col(['tahun']), cOpd = col(['opd']),
+    cJudul = col(['judul temuan']), cDetail = col(['detail', 'uraian']),
+    cRekom = col(['rekomendasi']), cNilai = col(['nilai rekomendasi', 'nominal']),
+    cNama = col(['nama pegawai', 'nama']), cNip = col(['nip']), cJab = col(['jabatan']);
+
+  const dataRows = rows.slice(1).filter(r => r.some((c, j) => j <= 7 && String(c).trim() !== ''));
+  const noLhp0 = String(dataRows[0]?.[cNoLhp] ?? '').trim();
+  const tahun0 = String(dataRows[0]?.[cTahun] ?? '').trim();
+
+  const findings: LhpFindingDraft[] = dataRows.map((r) => {
+    const rawOpd = String(r[cOpd] ?? '').trim();
+    // baris naratif (ringkasan lintas OPD): OPD diisi paragraf panjang, bukan nama entitas
+    const isNarrative = rawOpd.length > 60;
+    const opdMatch = isNarrative ? undefined : findOpd(opdList, rawOpd);
+    const detail = String(r[cDetail] ?? '').trim();
+    return {
+      noLhp: String(r[cNoLhp] ?? '').trim() || noLhp0 || `LHP-${tahun0}`,
+      judul: String(r[cJudul] ?? '').trim(),
+      detail: detail && detail !== 'No.' ? detail : (isNarrative ? rawOpd : ''),
+      rekomendasi: String(r[cRekom] ?? '').trim(),
+      nilaiRekomendasi: Number(r[cNilai]) || 0,
+      opdId: opdMatch?.id ?? '',
+      opdNama: opdMatch?.nama ?? (isNarrative ? '' : rawOpd),
+      pegawaiList: (cNama >= 0 && String(r[cNama] ?? '').trim())
+        ? [{ nama: String(r[cNama]).trim(), nip: String(r[cNip] ?? '').trim(), jabatan: String(r[cJab] ?? '').trim() }]
+        : []
+    };
+  });
+
+  const meta: LhpMeta = {
+    kabupaten: '',
+    tahun: tahun0,
+    nomorLhp: noLhp0,
+    tanggalTerbit: '',
+    tglBatasWaktuDraft: ''
+  };
+  return { meta, findings };
+}
+
 export function parseLhpWorkbook(wb: XLSX.WorkBook, opdList: OPD[]): LhpParseResult {
   const ws = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json<(string | number)[][]>(ws, { header: 1, defval: '' });
+  const rows = XLSX.utils.sheet_to_json<(string | number)[]>(ws, { header: 1, defval: '' });
   const cell = (r: number, c: number) => String(rows[r]?.[c] ?? '').trim();
+
+  // Format flat-table (template impor): baris pertama adalah header kolom.
+  const hdrFlat = rows[0].map(c => String(c ?? '').trim().toLowerCase());
+  if (hdrFlat.some(h => h.startsWith('no lhp')) && hdrFlat.some(h => h.startsWith('judul'))) {
+    return parseFlatTable(rows, opdList);
+  }
 
   const meta: LhpMeta = { kabupaten: '', tahun: '', nomorLhp: '', tanggalTerbit: '', tglBatasWaktuDraft: '' };
   for (let i = 0; i < Math.min(rows.length, 14); i++) {

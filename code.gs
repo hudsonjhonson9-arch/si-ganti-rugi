@@ -222,6 +222,14 @@ function doPost(e) {
         addOpdSheet(body.opd);
         result.success = true;
         break;
+      case "addFinding":
+        addFindingSheet(body.finding);
+        result.success = true;
+        break;
+      case "addMultipleFindings":
+        addMultipleFindingsSheet(body.findings);
+        result.success = true;
+        break;
       default: result.error = "Unknown action: " + body.action;
     }
   } catch (err) { result.error = err.toString(); }
@@ -329,6 +337,38 @@ function addOpdSheet(opd) {
   var sheet = ss.getSheetByName(CONFIG.SHEET_OPD);
   if (!sheet) return;
   sheet.appendRow([opd.kode, opd.nama, opd.email, opd.telepon, opd.penanggungJawab, opd.nip]);
+}
+
+function findingToRow(f) {
+  var peg = (f.pegawaiList && f.pegawaiList.length) ? f.pegawaiList[0] : {};
+  var kode = (f.opdId || "").replace(/^opd-/, "");
+  return [
+    f.id || "", f.noLhp || "", Number(f.tahun) || new Date().getFullYear(),
+    f.jenisTemuan || "Temuan Keuangan", kode, f.opdNama || "", f.opdEmail || "",
+    f.judulTemuan || "", f.detailTemuan || "", f.rekomendasi || "",
+    Number(f.nilaiRekomendasiRupiah) || 0, Number(f.nilaiDisetorRupiah) || 0,
+    0, f.tglTemuan || "", f.tglBatasWaktu || "",
+    f.statusTindakLanjut || "Belum TL", f.statusPengirimanEmail || "Pending",
+    f.tglPengirimanTerakhir || "", f.isMendesak ? "YA" : "TIDAK",
+    peg.nama || "", peg.nip || "", peg.jabatan || ""
+  ];
+}
+
+function addFindingSheet(f) {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
+  if (!sheet) return;
+  sheet.appendRow(findingToRow(f));
+}
+
+function addMultipleFindingsSheet(findings) {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
+  if (!sheet) return;
+  if (!findings || findings.length === 0) return;
+  var rows = findings.map(findingToRow);
+  var startRow = sheet.getLastRow() + 1;
+  sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
 }
 
 /**

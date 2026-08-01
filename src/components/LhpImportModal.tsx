@@ -67,7 +67,7 @@ export const LhpImportModal: React.FC<LhpImportModalProps> = ({ isOpen, onClose,
         statusTindakLanjut: 'Belum TL',
         statusPengirimanEmail: 'Pending',
         isMendesak: false,
-        pegawaiList: [],
+        pegawaiList: r.pegawaiList ?? [],
         buktiList: [],
         logEmailList: []
       };
