@@ -427,7 +427,8 @@ function sendDailyReminders(opdFilter) {
       rekomendasi: row[9] || "",
       sisaKerugian: Number(row[12]) || 0,
       tglBatas: row[14] ? new Date(row[14]) : null,
-      statusTL: row[15] || "Belum TL"
+      statusTL: row[15] || "Belum TL",
+      atasNama: row[19] || ""
     });
   }
 
@@ -501,11 +502,19 @@ function plainTextToHtml(text, vars) {
   return `<div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 640px; font-size: 14px; line-height: 1.6;">${body}</div>`;
 }
 
+function toInitials(name) {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "-";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.map(w => w[0]).join("").toUpperCase().slice(0, 3);
+}
+
 function buildTemuanTable(items) {
   const rows = items.map((it, idx) => `
     <tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
       <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:bold;">${it.noLhp}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.jenisTemuan}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${toInitials(it.atasNama)}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.judul}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.detail || '-'}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.rekomendasi}</td>
@@ -517,6 +526,7 @@ function buildTemuanTable(items) {
       <tr style="background:#1e3a8a;color:#fff;">
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">NO LHP</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JENIS</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">ATAS NAMA</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JUDUL TEMUAN</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">DETAIL</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">REKOMENDASI</th>
@@ -533,7 +543,8 @@ function sendTestEmail(to) {
     noLhp: f.noLhp, jenisTemuan: f.jenisTemuan, judul: f.judulTemuan,
     rekomendasi: f.rekomendasi, sisaKerugian: f.nilaiRekomendasiRupiah || 0,
     tglBatas: f.tglBatasWaktu ? new Date(f.tglBatasWaktu) : null,
-    statusTL: f.statusTindakLanjut
+    statusTL: f.statusTindakLanjut,
+    atasNama: (f.pegawaiList && f.pegawaiList[0] && f.pegawaiList[0].nama) || ""
   }));
   const vars = {
     OPD_NAMA: "Dinas Contoh (Uji Template)",
