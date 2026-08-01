@@ -119,6 +119,9 @@ function getFindings() {
   for (var i = 1; i < rows.length; i++) {
     var r = rows[i];
     if (!r[0]) continue;
+    var pegawaiNama = (r[19] || "").toString();
+    var pegawaiNip = (r[20] || "").toString();
+    var pegawaiJabatan = (r[21] || "").toString();
     result.push({
       id: r[0] || "",
       noLhp: r[1] || "",
@@ -139,6 +142,9 @@ function getFindings() {
       statusPengirimanEmail: r[16] || "Pending",
       tglPengirimanTerakhir: r[17] || "",
       isMendesak: (r[18] || "").toString().toUpperCase() === "YA",
+      pegawaiList: pegawaiNama
+        ? [{ nama: pegawaiNama, nip: pegawaiNip, jabatan: pegawaiJabatan }]
+        : [],
       buktiList: [],
       logEmailList: []
     });
@@ -252,13 +258,15 @@ function addFinding(finding) {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   var sheet = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
   if (!sheet) throw new Error("Sheet Data_Temuan tidak ditemukan");
+  var p = (finding.pegawaiList && finding.pegawaiList.length > 0) ? finding.pegawaiList[0] : null;
   sheet.appendRow([
     finding.id, finding.noLhp, finding.tahun, finding.jenisTemuan, "",
     finding.opdNama, finding.opdEmail, finding.judulTemuan, finding.detailTemuan,
     finding.rekomendasi, finding.nilaiRekomendasiRupiah, finding.nilaiDisetorRupiah,
     Math.max(0, finding.nilaiRekomendasiRupiah - finding.nilaiDisetorRupiah),
     finding.tglTemuan, finding.tglBatasWaktu, finding.statusTindakLanjut,
-    "Pending", "", "TIDAK"
+    "Pending", "", "TIDAK",
+    p ? p.nama : "", p ? p.nip : "", p ? p.jabatan : ""
   ]);
   return { added: finding.id };
 }
@@ -268,13 +276,15 @@ function addMultipleFindings(findings) {
   var sheet = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
   if (!sheet) throw new Error("Sheet Data_Temuan tidak ditemukan");
   findings.forEach(function(f) {
+    var p = (f.pegawaiList && f.pegawaiList.length > 0) ? f.pegawaiList[0] : null;
     sheet.appendRow([
       f.id, f.noLhp, f.tahun, f.jenisTemuan, "",
       f.opdNama, f.opdEmail, f.judulTemuan, f.detailTemuan,
       f.rekomendasi, f.nilaiRekomendasiRupiah, f.nilaiDisetorRupiah,
       Math.max(0, f.nilaiRekomendasiRupiah - f.nilaiDisetorRupiah),
       f.tglTemuan, f.tglBatasWaktu, f.statusTindakLanjut,
-      "Pending", "", "TIDAK"
+      "Pending", "", "TIDAK",
+      p ? p.nama : "", p ? p.nip : "", p ? p.jabatan : ""
     ]);
   });
   return { added: findings.length };
@@ -319,7 +329,7 @@ function setupSpreadsheetDatabase() {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   var sheets = ["Data_Temuan", "Daftar_OPD", "Log_Email", "Log_Verifikasi_Harian", "Users"];
   var headers = [
-    ["ID","NO_LHP","TAHUN","JENIS_TEMUAN","KATEGORI","OPD_NAMA","OPD_EMAIL","JUDUL_TEMUAN","DETAIL_TEMUAN","REKOMENDASI","NILAI_REKOMENDASI","NILAI_DISETOR","SISA_KERUGIAN","TGL_TEMUAN","TGL_BATAS_WAKTU","STATUS_TL","STATUS_EMAIL","TGL_KIRIM_TERAKHIR","IS_MENDESAK"],
+    ["ID","NO_LHP","TAHUN","JENIS_TEMUAN","KATEGORI","OPD_NAMA","OPD_EMAIL","JUDUL_TEMUAN","DETAIL_TEMUAN","REKOMENDASI","NILAI_REKOMENDASI","NILAI_DISETOR","SISA_KERUGIAN","TGL_TEMUAN","TGL_BATAS_WAKTU","STATUS_TL","STATUS_EMAIL","TGL_KIRIM_TERAKHIR","IS_MENDESAK","NAMA_PEGAWAI","NIP_PEGAWAI","JABATAN_PEGAWAI"],
     ["KODE_OPD","NAMA_OPD","EMAIL","TELEPON","PENANGGUNG_JAWAB","NIP"],
     ["TGL_KIRIM","PENERIMA","SUBJEK","STATUS","PESAN_LOG","SUMBER_TRIGGER"],
     ["TANGGAL","VERIFIKATOR","STATUS_LOG","EMAIL_TERKIRIM","EMAIL_GAGAL","CATATAN_HARIAN"],
@@ -333,7 +343,7 @@ function setupSpreadsheetDatabase() {
       .setFontColor("#ffffff").setFontWeight("bold");
   }
   ss.getRange("Users!A2:D2").setValues([
-    ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumatera Barat"]
+    ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumba Barat"]
   ]);
   Logger.log("Database setup complete: " + sheets.length + " sheets.");
 }

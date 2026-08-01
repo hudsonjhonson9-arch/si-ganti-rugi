@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Search, 
   Filter, 
@@ -11,12 +11,16 @@ import {
   AlertCircle, 
   CheckCircle2,
   DollarSign,
+  FileSpreadsheet,
   ChevronRight,
+  ChevronDown,
   Eye,
   Plus,
-  ArrowUpDown
+  ArrowUpDown,
+  Building2,
+  User
 } from 'lucide-react';
-import { AuditFinding, StatusTindakLanjut, OPD } from '../types';
+import { AuditFinding, StatusTindakLanjut, OPD, Pegawai } from '../types';
 
 interface FindingsTableProps {
   findings: AuditFinding[];
@@ -26,6 +30,7 @@ interface FindingsTableProps {
   onSendManualEmail: (findingId: string) => void;
   onOpenProofModal: (finding: AuditFinding) => void;
   onOpenAddModal: () => void;
+  onOpenLhpImport: () => void;
   onVerifyProof: (findingId: string, proofId: string, isApproved: boolean, notes: string) => void;
   isSendingEmail: string | null;
 }
@@ -38,6 +43,7 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
   onSendManualEmail,
   onOpenProofModal,
   onOpenAddModal,
+  onOpenLhpImport,
   onVerifyProof,
   isSendingEmail
 }) => {
@@ -45,8 +51,8 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
   const [selectedOpdFilter, setSelectedOpdFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [expandedOpds, setExpandedOpds] = useState<Set<string>>(new Set());
 
-  // If user is OPD, restrict list to that OPD's findings
   const baseFindings = userRole === 'opd' 
     ? findings.filter(f => f.opdId === currentOpdId) 
     : findings;
@@ -57,13 +63,30 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
       f.opdNama.toLowerCase().includes(searchTerm.toLowerCase()) ||
       f.judulTemuan.toLowerCase().includes(searchTerm.toLowerCase()) ||
       f.rekomendasi.toLowerCase().includes(searchTerm.toLowerCase());
-
     const matchesOpd = selectedOpdFilter === 'all' || f.opdId === selectedOpdFilter;
     const matchesStatus = statusFilter === 'all' || f.statusTindakLanjut === statusFilter;
     const matchesCategory = categoryFilter === 'all' || f.jenisTemuan === categoryFilter || f.kategori === categoryFilter;
-
     return matchesSearch && matchesOpd && matchesStatus && matchesCategory;
   });
+
+  const groupedByOpd = useMemo(() => {
+    const map = new Map<string, AuditFinding[]>();
+    filteredFindings.forEach(f => {
+      const key = f.opdId || 'unknown';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(f);
+    });
+    return map;
+  }, [filteredFindings]);
+
+  const toggleOpd = (opdId: string) => {
+    setExpandedOpds(prev => {
+      const next = new Set(prev);
+      if (next.has(opdId)) next.delete(opdId);
+      else next.add(opdId);
+      return next;
+    });
+  };
 
   const getStatusBadge = (status: StatusTindakLanjut) => {
     switch (status) {
@@ -103,7 +126,6 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
   return (
     <div className="space-y-6">
       
-      {/* Search & Filter Header Bar */}
       <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
@@ -120,6 +142,14 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
 
           <div className="flex items-center space-x-3">
             {userRole === 'admin' && (
+              <>
+              <button
+                onClick={onOpenLhpImport}
+                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md transition flex items-center space-x-1.5"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Import File LHP</span>
+              </button>
               <button
                 onClick={onOpenAddModal}
                 className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md transition flex items-center space-x-1.5"
@@ -127,14 +157,13 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
                 <Plus className="w-4 h-4" />
                 <span>Tambah Temuan Manual</span>
               </button>
+              </>
             )}
           </div>
         </div>
 
-        {/* Filters Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
           
-          {/* Search Bar */}
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
             <input
@@ -146,7 +175,6 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
             />
           </div>
 
-          {/* OPD Filter (Admin & Pimpinan) */}
           {userRole !== 'opd' && (
             <div className="relative">
               <select
@@ -167,7 +195,6 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
             </div>
           )}
 
-          {/* Status Filter */}
           <div className="relative">
             <select
               value={statusFilter}
@@ -185,7 +212,6 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
             </div>
           </div>
 
-          {/* Jenis Temuan Filter */}
           <div className="relative">
             <select
               value={categoryFilter}
@@ -204,144 +230,180 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
         </div>
       </div>
 
-      {/* Main Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-[var(--surface)] text-[var(--text-primary)] font-semibold uppercase text-[11px] tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4">No LHP / Jenis Temuan</th>
-                <th className="py-3.5 px-4">OPD / Penanggung Jawab</th>
-                <th className="py-3.5 px-4">Judul & Rekomendasi</th>
-                <th className="py-3.5 px-4 text-right">Rekomendasi vs Disetor (Rp)</th>
-                <th className="py-3.5 px-4 text-center">Batas Waktu</th>
-                <th className="py-3.5 px-4 text-center">Status TL</th>
-                <th className="py-3.5 px-4 text-center">Aksi / Tindak Lanjut</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredFindings.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    Tidak ditemukan data temuan yang sesuai filter.
-                  </td>
-                </tr>
-              ) : (
-                filteredFindings.map((finding) => {
-                  const sisaRupiah = Math.max(0, finding.nilaiRekomendasiRupiah - finding.nilaiDisetorRupiah);
-                  const progressPct = finding.nilaiRekomendasiRupiah > 0
-                    ? Math.min(100, (finding.nilaiDisetorRupiah / finding.nilaiRekomendasiRupiah) * 100)
-                    : (finding.statusTindakLanjut === 'Sesuai' ? 100 : 0);
-                  const jenisDisplay = finding.jenisTemuan || finding.kategori || 'Temuan Keuangan';
+      {/* Grouped by OPD */}
+      <div className="space-y-4">
+        {groupedByOpd.size === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-12 text-center text-slate-400 text-sm">
+            Tidak ditemukan data temuan yang sesuai filter.
+          </div>
+        ) : (
+          Array.from(groupedByOpd.entries()).map(([opdId, opdFindings]) => {
+            const opd = opdList.find(o => o.id === opdId);
+            const isExpanded = expandedOpds.has(opdId) || opdFindings.length <= 3;
+            const totalRek = opdFindings.reduce((s, f) => s + f.nilaiRekomendasiRupiah, 0);
+            const totalDisetor = opdFindings.reduce((s, f) => s + f.nilaiDisetorRupiah, 0);
+            const selesaiCount = opdFindings.filter(f => f.statusTindakLanjut === 'Sesuai').length;
 
-                  return (
-                    <tr key={finding.id} className="hover:bg-slate-50/80 transition">
-                      
-                      {/* Column 1: No LHP & Jenis Temuan */}
-                      <td className="py-4 px-4 font-mono font-medium align-top">
-                        <span className="text-slate-900 font-bold block">{finding.noLhp}</span>
-                        <span className="text-[10px] text-slate-400 block mt-0.5">{finding.tahun}</span>
-                        <span className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                          jenisDisplay === 'Temuan Keuangan' 
-                            ? 'bg-amber-100 text-amber-900 border border-amber-300/80' 
-                            : 'bg-indigo-100 text-indigo-900 border border-indigo-300/80'
-                        }`}>
-                          {jenisDisplay === 'Temuan Keuangan' ? '💰 Temuan Keuangan' : '📋 Temuan Administratif'}
-                        </span>
-                      </td>
+            return (
+              <div key={opdId} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <button
+                  onClick={() => toggleOpd(opdId)}
+                  className="w-full flex items-center justify-between px-5 py-4 bg-gradient-to-r from-slate-50 to-white hover:from-blue-50/50 transition border-b border-slate-100"
+                >
+                  <div className="flex items-center gap-3">
+                    <Building2 className="w-5 h-5 text-blue-600 shrink-0" />
+                    <div className="text-left">
+                      <h3 className="font-bold text-slate-900 text-sm">{opd?.nama || 'Unknown OPD'}</h3>
+                      <p className="text-[10px] text-slate-500 mt-0.5">{opd?.kode} — {opd?.penanggungJawab || '-'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="text-slate-500">{opdFindings.length} temuan</span>
+                    <span className="text-emerald-600 font-bold">{selesaiCount} selesai</span>
+                    <span className="text-slate-700 font-mono font-bold">{formatRp(totalRek)}</span>
+                    {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                  </div>
+                </button>
 
-                      {/* Column 2: OPD */}
-                      <td className="py-4 px-4 align-top max-w-[180px]">
-                        <span className="font-bold text-slate-900 block">{finding.opdNama}</span>
-                        <span className="text-[10px] text-slate-500 block truncate">{finding.opdEmail}</span>
-                      </td>
+                {isExpanded && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs text-slate-700">
+                      <thead className="bg-[var(--surface)] text-[var(--text-primary)] font-semibold uppercase text-[11px] tracking-wider">
+                        <tr>
+                          <th className="py-3 px-4">No LHP / Jenis</th>
+                          <th className="py-3 px-4">Temuan Atas Nama</th>
+                          <th className="py-3 px-4">Judul & Rekomendasi</th>
+                          <th className="py-3 px-4 text-right">Rekomendasi vs Disetor (Rp)</th>
+                          <th className="py-3 px-4 text-center">Batas Waktu</th>
+                          <th className="py-3 px-4 text-center">Status TL</th>
+                          <th className="py-3 px-4 text-center">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {opdFindings.map((finding) => {
+                          const sisaRupiah = Math.max(0, finding.nilaiRekomendasiRupiah - finding.nilaiDisetorRupiah);
+                          const progressPct = finding.nilaiRekomendasiRupiah > 0
+                            ? Math.min(100, (finding.nilaiDisetorRupiah / finding.nilaiRekomendasiRupiah) * 100)
+                            : (finding.statusTindakLanjut === 'Sesuai' ? 100 : 0);
+                          const jenisDisplay = finding.jenisTemuan || finding.kategori || 'Temuan Keuangan';
+                          const isKeuangan = jenisDisplay === 'Temuan Keuangan';
 
-                      {/* Column 3: Judul & Rekomendasi */}
-                      <td className="py-4 px-4 align-top max-w-[280px]">
-                        <h4 className="font-bold text-slate-900 text-xs">{finding.judulTemuan}</h4>
-                        <p className="text-[11px] text-slate-600 mt-1 line-clamp-2">{finding.rekomendasi}</p>
-                        {finding.buktiList.length > 0 && (
-                          <div className="mt-2 text-[10px] text-blue-600 font-semibold flex items-center gap-1">
-                            <FileText className="w-3 h-3" />
-                            <span>{finding.buktiList.length} Dokumen Bukti Disertakan</span>
-                          </div>
-                        )}
-                      </td>
+                          return (
+                            <tr key={finding.id} className="hover:bg-slate-50/80 transition">
+                              <td className="py-3.5 px-4 font-mono font-medium align-top">
+                                <span className="text-slate-900 font-bold block">{finding.noLhp}</span>
+                                <span className="text-[10px] text-slate-400 block mt-0.5">{finding.tahun}</span>
+                                <span className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                  isKeuangan 
+                                    ? 'bg-amber-100 text-amber-900 border border-amber-300/80' 
+                                    : 'bg-indigo-100 text-indigo-900 border border-indigo-300/80'
+                                }`}>
+                                  {isKeuangan ? '💰 Keuangan' : '📋 Administratif'}
+                                </span>
+                              </td>
 
-                      {/* Column 4: Nominal Rp */}
-                      <td className="py-4 px-4 text-right align-top">
-                        {finding.nilaiRekomendasiRupiah > 0 ? (
-                          <div>
-                            <div className="text-slate-900 font-bold">{formatRp(finding.nilaiRekomendasiRupiah)}</div>
-                            <div className="text-emerald-600 font-semibold text-[11px] mt-0.5">
-                              Disetor: {formatRp(finding.nilaiDisetorRupiah)}
-                            </div>
-                            {sisaRupiah > 0 && (
-                              <div className="text-rose-600 text-[10px] font-bold mt-0.5">
-                                Sisa: {formatRp(sisaRupiah)}
-                              </div>
-                            )}
-                            <div className="w-full bg-slate-100 h-1.5 rounded-full mt-1.5 overflow-hidden">
-                              <div 
-                                className="bg-emerald-500 h-full rounded-full" 
-                                style={{ width: `${progressPct}%` }}
-                              ></div>
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 italic font-mono">Non-Finansial</span>
-                        )}
-                      </td>
+                              <td className="py-3.5 px-4 align-top max-w-[200px]">
+                                {isKeuangan && finding.pegawaiList.length > 0 ? (
+                                  <div className="space-y-1.5">
+                                    {finding.pegawaiList.map((p, i) => (
+                                      <div key={i} className="bg-amber-50/80 border border-amber-200 rounded-lg p-2">
+                                        <div className="flex items-center gap-1.5 text-slate-900 font-bold text-[11px]">
+                                          <User className="w-3 h-3 text-amber-600 shrink-0" />
+                                          {p.nama}
+                                        </div>
+                                        <div className="text-[10px] text-slate-500 mt-0.5 pl-5">
+                                          {p.jabatan}{p.nip ? ` • ${p.nip}` : ''}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : isKeuangan ? (
+                                  <span className="text-slate-400 italic text-[11px]">Data pegawai belum diisi</span>
+                                ) : (
+                                  <span className="text-slate-400 italic text-[11px]">Administratif —</span>
+                                )}
+                              </td>
 
-                      {/* Column 5: Batas Waktu */}
-                      <td className="py-4 px-4 text-center align-top font-mono text-xs">
-                        <span className="font-semibold block text-slate-800">{finding.tglBatasWaktu}</span>
-                        {finding.isMendesak && (
-                          <span className="inline-block mt-1 text-[10px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded border border-rose-200 animate-pulse">
-                            Mendesak
-                          </span>
-                        )}
-                      </td>
+                              <td className="py-3.5 px-4 align-top max-w-[260px]">
+                                <h4 className="font-bold text-slate-900 text-xs">{finding.judulTemuan}</h4>
+                                <p className="text-[11px] text-slate-600 mt-1 line-clamp-2">{finding.rekomendasi}</p>
+                                <p className="text-[10px] text-slate-400 mt-1 italic line-clamp-2">{finding.detailTemuan}</p>
+                                {finding.buktiList.length > 0 && (
+                                  <div className="mt-2 text-[10px] text-blue-600 font-semibold flex items-center gap-1">
+                                    <FileText className="w-3 h-3" />
+                                    <span>{finding.buktiList.length} Dokumen</span>
+                                  </div>
+                                )}
+                              </td>
 
-                      {/* Column 6: Status TL */}
-                      <td className="py-4 px-4 text-center align-top">
-                        {getStatusBadge(finding.statusTindakLanjut)}
-                        <span className="block text-[10px] text-slate-400 mt-1 font-mono">
-                          Email: {finding.statusPengirimanEmail}
-                        </span>
-                      </td>
+                              <td className="py-3.5 px-4 text-right align-top">
+                                {finding.nilaiRekomendasiRupiah > 0 ? (
+                                  <div>
+                                    <div className="text-slate-900 font-bold">{formatRp(finding.nilaiRekomendasiRupiah)}</div>
+                                    <div className="text-emerald-600 font-semibold text-[11px] mt-0.5">
+                                      Disetor: {formatRp(finding.nilaiDisetorRupiah)}
+                                    </div>
+                                    {sisaRupiah > 0 && (
+                                      <div className="text-rose-600 text-[10px] font-bold mt-0.5">
+                                        Sisa: {formatRp(sisaRupiah)}
+                                      </div>
+                                    )}
+                                    <div className="w-full bg-slate-100 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${progressPct}%` }}></div>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-400 italic font-mono">Non-Finansial</span>
+                                )}
+                              </td>
 
-                      {/* Column 7: Actions */}
-                      <td className="py-4 px-4 text-center align-top space-y-2">
-                        {/* OPD Upload Proof Button */}
-                        <button
-                          onClick={() => onOpenProofModal(finding)}
-                          className="w-full px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg border border-indigo-200 text-[11px] transition flex items-center justify-center gap-1"
-                        >
-                          <Upload className="w-3.5 h-3.5" />
-                          <span>{userRole === 'opd' ? 'Upload Bukti TL' : 'Kelola Bukti'}</span>
-                        </button>
+                              <td className="py-3.5 px-4 text-center align-top font-mono text-xs">
+                                <span className="font-semibold block text-slate-800">{finding.tglBatasWaktu}</span>
+                                {finding.isMendesak && (
+                                  <span className="inline-block mt-1 text-[10px] bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded border border-rose-200 animate-pulse">
+                                    Mendesak
+                                  </span>
+                                )}
+                              </td>
 
-                        {/* Admin Manual Trigger Email Button */}
-                        {userRole === 'admin' && (
-                          <button
-                            onClick={() => onSendManualEmail(finding.id)}
-                            disabled={isSendingEmail === finding.id}
-                            className="w-full px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-[11px] transition flex items-center justify-center gap-1 disabled:opacity-50"
-                          >
-                            <Send className={`w-3.5 h-3.5 ${isSendingEmail === finding.id ? 'animate-spin' : ''}`} />
-                            <span>Kirim Pengingat</span>
-                          </button>
-                        )}
-                      </td>
+                              <td className="py-3.5 px-4 text-center align-top">
+                                {getStatusBadge(finding.statusTindakLanjut)}
+                                <span className="block text-[10px] text-slate-400 mt-1 font-mono">
+                                  Email: {finding.statusPengirimanEmail}
+                                </span>
+                              </td>
 
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                              <td className="py-3.5 px-4 text-center align-top space-y-2">
+                                <button
+                                  onClick={() => onOpenProofModal(finding)}
+                                  className="w-full px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg border border-indigo-200 text-[11px] transition flex items-center justify-center gap-1"
+                                >
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>{userRole === 'opd' ? 'Upload Bukti' : 'Kelola Bukti'}</span>
+                                </button>
+
+                                {userRole === 'admin' && (
+                                  <button
+                                    onClick={() => onSendManualEmail(finding.id)}
+                                    disabled={isSendingEmail === finding.id}
+                                    className="w-full px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-[11px] transition flex items-center justify-center gap-1 disabled:opacity-50"
+                                  >
+                                    <Send className={`w-3.5 h-3.5 ${isSendingEmail === finding.id ? 'animate-spin' : ''}`} />
+                                    <span>Kirim Pengingat</span>
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
       </div>
 
     </div>

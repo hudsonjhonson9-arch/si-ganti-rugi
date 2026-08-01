@@ -1,5 +1,5 @@
 import { DEPLOYMENT_URL } from '../mockData';
-import type { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, SmtpConfig } from '../types';
+import type { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, SmtpConfig, EmailTemplate } from '../types';
 
 async function gasGet<T>(action: string): Promise<T | null> {
   try {
@@ -36,7 +36,14 @@ export async function gasLogin(username: string, password: string): Promise<{use
 }
 
 export async function fetchFindings(): Promise<AuditFinding[]> {
-  return (await gasGet<AuditFinding[]>('getFindings')) ?? [];
+  const data = await gasGet<AuditFinding[]>('getFindings');
+  // ponytail: deployment GAS lama tak mengirim list field ini — normalisasi di boundary
+  return (data ?? []).map(f => ({
+    ...f,
+    pegawaiList: f.pegawaiList ?? [],
+    buktiList: f.buktiList ?? [],
+    logEmailList: f.logEmailList ?? []
+  }));
 }
 
 export async function fetchOpds(): Promise<OPD[]> {
@@ -53,6 +60,18 @@ export async function fetchEmailLogs(): Promise<LogEmail[]> {
 
 export async function fetchSmtpConfig(): Promise<SmtpConfig | null> {
   return gasGet<SmtpConfig>('getSmtpConfig');
+}
+
+export async function fetchEmailTemplate(): Promise<EmailTemplate | null> {
+  return gasGet<EmailTemplate>('getEmailTemplate');
+}
+
+export async function updateEmailTemplate(template: EmailTemplate): Promise<boolean> {
+  return (await gasPost<{success: boolean}>('updateEmailTemplate', { template }))?.success ?? false;
+}
+
+export async function sendTestEmail(to: string): Promise<boolean> {
+  return (await gasPost<{success: boolean}>('sendTestEmail', { to }))?.success ?? false;
 }
 
 export async function triggerSendReminders(): Promise<boolean> {

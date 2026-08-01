@@ -10,8 +10,24 @@ const CONFIG = {
   SHEET_OPD: "Master_OPD",
   SHEET_LOG_EMAIL: "Log_Email",
   SHEET_LOG_HARIAN: "Log_Verifikasi_Harian",
+  SHEET_TEMPLATE: "Email_Template",
   ADMIN_EMAIL: "admin.inspektorat@kab.go.id",
   SENDER_NAME: "SiGantiRugi - Pengingat Kerugian Daerah"
+};
+
+const DEFAULT_TEMPLATE = {
+  subjek: "[SiGantiRugi] Pengingat Tindak Lanjut Temuan: @OPD_NAMA",
+  body: `Yth. Pimpinan @OPD_NAMA,
+
+Melalui sistem SiGantiRugi, kami mengingatkan kewajiban tindak lanjut temuan LHP sebagai berikut:
+
+@DAFTAR_TEMUAN
+
+Mohon segera menindaklanjuti seluruh temuan di atas dan mengunggah bukti penyetoran / tindak lanjut melalui portal SiGantiRugi sebelum batas waktu masing-masing temuan.
+
+Atas perhatian dan kerjasamanya kami ucapkan terima kasih.
+
+Inspektorat Daerah`
 };
 
 /**
@@ -33,7 +49,8 @@ function setupSpreadsheetDatabase() {
     "ID_TEMUAN", "NO_LHP", "TAHUN", "JENIS_TEMUAN", "KODE_OPD", "NAMA_OPD", "EMAIL_OPD",
     "JUDUL_TEMUAN", "DETAIL_TEMUAN", "REKOMENDASI", "NILAI_REKOMENDASI_RUPIAH",
     "NILAI_DISETOR_RUPIAH", "SISA_KERUGIAN_RUPIAH", "TGL_TEMUAN", "BATAS_WAKTU_TL",
-    "STATUS_TINDAK_LANJUT", "STATUS_EMAIL", "TGL_EMAIL_TERAKHIR", "MENDESAK"
+    "STATUS_TINDAK_LANJUT", "STATUS_EMAIL", "TGL_EMAIL_TERAKHIR", "MENDESAK",
+    "NAMA_PEGAWAI", "NIP_PEGAWAI", "JABATAN_PEGAWAI"
   ];
   sheetTemuan.getRange(1, 1, 1, headersTemuan.length)
     .setValues([headersTemuan])
@@ -42,11 +59,11 @@ function setupSpreadsheetDatabase() {
     .setFontWeight("bold");
 
   const sampleTemuan = [
-    ["FIND-001", "LHP/01/INSP/2026", 2026, "Temuan Keuangan", "DPUPR", "Dinas Pekerjaan Umum dan Penataan Ruang (PUPR)", "dinaspupr.kab@gmail.com", "Kelebihan Pembayaran Pekerjaan Preservasi Jalan Paket 3", "Kekurangan volume pekerjaan aspal pada Sta 02+400", "Menyetor kelebihan pembayaran ke Kas Daerah", 145500000, 100000000, 45500000, "2026-02-10", "2026-08-05", "Proses TL", "Terkirim", "2026-07-27 08:00:12", "YA"],
-    ["FIND-002", "LHP/02/INSP/2026", 2026, "Temuan Keuangan", "DINKES", "Dinas Kesehatan", "dinkes.kabupaten@gmail.com", "Keterlambatan Penyerahan Alkes", "Terlambat 18 hari pengadaan unit alkes", "Setor denda keterlambatan Rp 38.200.000 ke Kasda", 38200000, 38200000, 0, "2026-03-01", "2026-07-15", "Sesuai", "Terkirim", "2026-07-16 08:00:00", "TIDAK"],
-    ["FIND-003", "LHP/03/INSP/2026", 2026, "Temuan Keuangan", "DISDIK", "Dinas Pendidikan dan Kebudayaan", "disdikbud.kab@gmail.com", "Pemborosan Sewa Gedung Pelatihan", "Harga sewa gedung melebihi SSH daerah", "Memperhitung selisih harga sewa Rp 25.000.000", 25000000, 0, 25000000, "2026-04-12", "2026-07-30", "Belum TL", "Gagal", "2026-07-27 08:00:15", "YA"],
-    ["FIND-004", "LHP/04/INSP/2026", 2026, "Temuan Administratif", "BPKAD", "Badan Pengelola Keuangan dan Aset Daerah", "bpkad.keuangan@gmail.com", "Pencatatan Aset Tetap Tidak Sesuai KIB", "15 unit komputer operasional belum masuk KIB B", "Inventarisasi ulang dan perbarui SIMDA Aset", 0, 0, 0, "2026-05-20", "2026-08-20", "Proses TL", "Terkirim", "2026-07-27 08:00:20", "TIDAK"],
-    ["FIND-005", "LHP/05/INSP/2026", 2026, "Temuan Administratif", "DISHUB", "Dinas Perhubungan", "dishub.pengawasan@gmail.com", "Kelengkapan LPJ Operasional Kendaraan", "Kuitansi belum dibubuhi stempel sah", "Melengkapi stempel dan pengesahan LPJ T1", 0, 0, 0, "2026-06-02", "2026-08-10", "Sesuai", "Terkirim", "2026-07-25 10:15:00", "TIDAK"]
+    ["FIND-001", "LHP/01/INSP/2026", 2026, "Temuan Keuangan", "DPUPR", "Dinas Pekerjaan Umum dan Penataan Ruang (PUPR)", "dinaspupr.kab@gmail.com", "Kelebihan Pembayaran Pekerjaan Preservasi Jalan Paket 3", "Kekurangan volume pekerjaan aspal pada Sta 02+400", "Menyetor kelebihan pembayaran ke Kas Daerah", 145500000, 100000000, 45500000, "2026-02-10", "2026-08-05", "Proses TL", "Terkirim", "2026-07-27 08:00:12", "YA", "Ir. Hendra Wijaya, M.T.", "197508121999031002", "Kepala Dinas PUPR"],
+    ["FIND-002", "LHP/02/INSP/2026", 2026, "Temuan Keuangan", "DINKES", "Dinas Kesehatan", "dinkes.kabupaten@gmail.com", "Keterlambatan Penyerahan Alkes", "Terlambat 18 hari pengadaan unit alkes", "Setor denda keterlambatan Rp 38.200.000 ke Kasda", 38200000, 38200000, 0, "2026-03-01", "2026-07-15", "Sesuai", "Terkirim", "2026-07-16 08:00:00", "TIDAK", "dr. Ratna Pertiwi, M.Kes.", "198003152005012004", "Kepala Dinas Kesehatan"],
+    ["FIND-003", "LHP/03/INSP/2026", 2026, "Temuan Keuangan", "DISDIK", "Dinas Pendidikan dan Kebudayaan", "disdikbud.kab@gmail.com", "Pemborosan Sewa Gedung Pelatihan", "Harga sewa gedung melebihi SSH daerah", "Memperhitung selisih harga sewa Rp 25.000.000", 25000000, 0, 25000000, "2026-04-12", "2026-07-30", "Belum TL", "Gagal", "2026-07-27 08:00:15", "YA", "Drs. Ahmad Sanusi, M.Pd.", "196811201994021001", "Kepala Dinas Pendidikan"],
+    ["FIND-004", "LHP/04/INSP/2026", 2026, "Temuan Administratif", "BPKAD", "Badan Pengelola Keuangan dan Aset Daerah", "bpkad.keuangan@gmail.com", "Pencatatan Aset Tetap Tidak Sesuai KIB", "15 unit komputer operasional belum masuk KIB B", "Inventarisasi ulang dan perbarui SIMDA Aset", 0, 0, 0, "2026-05-20", "2026-08-20", "Proses TL", "Terkirim", "2026-07-27 08:00:20", "TIDAK", "", "", ""],
+    ["FIND-005", "LHP/05/INSP/2026", 2026, "Temuan Administratif", "DISHUB", "Dinas Perhubungan", "dishub.pengawasan@gmail.com", "Kelengkapan LPJ Operasional Kendaraan", "Kuitansi belum dibubuhi stempel sah", "Melengkapi stempel dan pengesahan LPJ T1", 0, 0, 0, "2026-06-02", "2026-08-10", "Sesuai", "Terkirim", "2026-07-25 10:15:00", "TIDAK", "", "", ""]
   ];
   sheetTemuan.getRange(2, 1, sampleTemuan.length, headersTemuan.length).setValues(sampleTemuan);
 
@@ -116,8 +133,19 @@ function setupSpreadsheetDatabase() {
   sheetUsers.getRange(1, 1, 1, headersUsers.length).setValues([headersUsers])
     .setBackground("#7c3aed").setFontColor("#ffffff").setFontWeight("bold");
   sheetUsers.getRange(2, 1, 1, 4).setValues([
-    ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumatera Barat"]
+    ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumba Barat"]
   ]);
+
+  // 6. Sheet Email_Template (Admin Configurable Email Template)
+  let sheetTemplate = ss.getSheetByName(CONFIG.SHEET_TEMPLATE);
+  if (!sheetTemplate) {
+    sheetTemplate = ss.insertSheet(CONFIG.SHEET_TEMPLATE);
+  } else {
+    sheetTemplate.clear();
+  }
+  sheetTemplate.getRange(1, 1, 1, 2).setValues([["SUBJEK", "ISI_EMAIL"]])
+    .setBackground("#0369a1").setFontColor("#ffffff").setFontWeight("bold");
+  sheetTemplate.getRange(2, 1, 1, 2).setValues([[DEFAULT_TEMPLATE.subjek, DEFAULT_TEMPLATE.body]]);
 
   Logger.log("✅ Database Spreadsheet SiGantiRugi berhasil dibuat ulang!");
 }
@@ -148,6 +176,7 @@ function doGet(e) {
       case "getDailyLogs": result.data = getDailyLogs(); result.success = true; break;
       case "getEmailLogs": result.data = getEmailLogs(); result.success = true; break;
       case "getSmtpConfig": result.data = getSmtpConfig(); result.success = true; break;
+      case "getEmailTemplate": result.data = getEmailTemplate(); result.success = true; break;
       case "login":
         var userRow = findUser(e.parameter.username, e.parameter.password);
         if (userRow) {
@@ -181,6 +210,14 @@ function doPost(e) {
         sendDailyReminders();
         result.success = true;
         break;
+      case "sendTestEmail":
+        sendTestEmail(body.to);
+        result.success = true;
+        break;
+      case "updateEmailTemplate":
+        updateEmailTemplate(body.template);
+        result.success = true;
+        break;
       case "addOpd":
         addOpdSheet(body.opd);
         result.success = true;
@@ -202,6 +239,9 @@ function getFindings() {
   for (var i = 1; i < rows.length; i++) {
     var r = rows[i];
     if (!r[0]) continue;
+    var pegawaiNama = (r[19] || "").toString();
+    var pegawaiNip = (r[20] || "").toString();
+    var pegawaiJabatan = (r[21] || "").toString();
     result.push({
       id: r[0] || "", noLhp: r[1] || "", tahun: r[2] || 2026,
       jenisTemuan: r[3] || "Temuan Keuangan", kategori: r[3] || "Temuan Keuangan",
@@ -213,6 +253,9 @@ function getFindings() {
       statusPengirimanEmail: r[16] || "Pending",
       tglPengirimanTerakhir: r[17] || "",
       isMendesak: (r[18] || "").toString().toUpperCase() === "YA",
+      pegawaiList: pegawaiNama
+        ? [{ nama: pegawaiNama, nip: pegawaiNip, jabatan: pegawaiJabatan }]
+        : [],
       buktiList: [], logEmailList: []
     });
   }
@@ -302,48 +345,144 @@ function sendDailyReminders() {
   let successCount = 0;
   let failCount = 0;
   const todayStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
-  
+  const template = getEmailTemplate();
+
+  // Kelompokkan temuan per OPD (satu email berisi seluruh temuan OPD tsb)
+  const groups = {}; // key: opdEmail
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    const noLhp = row[1];
-    const jenisTemuan = row[3];
-    const opdNama = row[5];
-    const opdEmail = row[6];
-    const judul = row[7];
-    const rekomendasi = row[9];
-    const sisaKerugian = row[12];
-    const statusTL = row[15];
-    const tglBatas = new Date(row[14]);
-    
-    if (statusTL !== "Sesuai" && opdEmail) {
-      const subject = `[SiGantiRugi] Pengingat Otomatis (${jenisTemuan}): Batas Waktu ${noLhp}`;
-      const bodyHtml = `
-        <div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 600px;">
-          <h2 style="color: #0f172a; border-bottom: 2px solid #2563eb; padding-bottom: 10px;">
-            Pemberitahuan Tindak Lanjut ${jenisTemuan}
-          </h2>
-          <p>Yth. Pimpinan <strong>${opdNama}</strong>,</p>
-          <p>Melalui sistem SiGantiRugi, kami mengingatkan kewajiban tindak lanjut sebagai berikut:</p>
-          <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 14px;">
-            <tr><td style="padding: 8px; font-weight: bold; width: 35%;">No LHP:</td><td style="padding: 8px;">${noLhp}</td></tr>
-            <tr><td style="padding: 8px; font-weight: bold;">Jenis Temuan:</td><td style="padding: 8px;">${jenisTemuan}</td></tr>
-            <tr><td style="padding: 8px; font-weight: bold;">Judul Temuan:</td><td style="padding: 8px;">${judul}</td></tr>
-            <tr><td style="padding: 8px; font-weight: bold;">Rekomendasi:</td><td style="padding: 8px;">${rekomendasi}</td></tr>
-            ${jenisTemuan === 'Temuan Keuangan' ? `<tr><td style="padding: 8px; font-weight: bold; color: #b91c1c;">Sisa Kerugian:</td><td style="padding: 8px; font-weight: bold; color: #b91c1c;">Rp ${Number(sisaKerugian).toLocaleString('id-ID')}</td></tr>` : ''}
-            <tr><td style="padding: 8px; font-weight: bold;">Batas Waktu:</td><td style="padding: 8px;">${Utilities.formatDate(tglBatas, "GMT+7", "dd MMMM yyyy")}</td></tr>
-          </table>
-          <p>Mohon segera mengunggah bukti penyetoran / tindak lanjut melalui portal SiGantiRugi.</p>
-        </div>
-      `;
-      
-      try {
-        GmailApp.sendEmail(opdEmail, subject, "Mohon gunakan tampilan HTML.", { htmlBody: bodyHtml, name: CONFIG.SENDER_NAME });
-        successCount++;
-        sheetLog.appendRow([todayStr, opdEmail, subject, "Terkirim", "Berhasil dikirim via GAS GmailApp", "Cron Otomatis"]);
-      } catch (err) {
-        failCount++;
-        sheetLog.appendRow([todayStr, opdEmail, subject, "Gagal", err.toString(), "Cron Otomatis"]);
-      }
+    if (row[15] === "Sesuai") continue; // yang belum tuntas saja
+    const opdEmail = (row[6] || "").toString().trim();
+    if (!opdEmail) continue;
+    if (!groups[opdEmail]) {
+      groups[opdEmail] = { opdNama: row[5] || "OPD", items: [] };
     }
+    groups[opdEmail].items.push({
+      noLhp: row[1] || "",
+      jenisTemuan: row[3] || "Temuan Keuangan",
+      judul: row[7] || "",
+      rekomendasi: row[9] || "",
+      sisaKerugian: Number(row[12]) || 0,
+      tglBatas: row[14] ? new Date(row[14]) : null,
+      statusTL: row[15] || "Belum TL"
+    });
   }
+
+  Object.keys(groups).forEach(opdEmail => {
+    const g = groups[opdEmail];
+    const vars = {
+      OPD_NAMA: g.opdNama,
+      DAFTAR_TEMUAN: buildTemuanTable(g.items)
+    };
+    const rendered = renderTemplate(template, vars);
+
+    try {
+      GmailApp.sendEmail(opdEmail, rendered.subjek, "Mohon gunakan tampilan HTML.", { htmlBody: rendered.bodyHtml, name: CONFIG.SENDER_NAME });
+      successCount++;
+      sheetLog.appendRow([todayStr, opdEmail, rendered.subjek, "Terkirim", "Berhasil dikirim via GAS GmailApp", "Cron Otomatis"]);
+    } catch (err) {
+      failCount++;
+      sheetLog.appendRow([todayStr, opdEmail, rendered.subjek, "Gagal", err.toString(), "Cron Otomatis"]);
+    }
+  });
+}
+
+// ─── EMAIL TEMPLATE (Admin Configurable, Teks Biasa) ───────────
+
+function getEmailTemplate() {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(CONFIG.SHEET_TEMPLATE);
+  if (!sheet) return DEFAULT_TEMPLATE;
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length < 2 || !rows[1][0]) return DEFAULT_TEMPLATE;
+  return {
+    subjek: rows[1][0] || DEFAULT_TEMPLATE.subjek,
+    body: rows[1][1] || DEFAULT_TEMPLATE.body
+  };
+}
+
+function updateEmailTemplate(template) {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = ss.getSheetByName(CONFIG.SHEET_TEMPLATE);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEET_TEMPLATE);
+    sheet.getRange(1, 1, 1, 2).setValues([["SUBJEK", "ISI_EMAIL"]])
+      .setBackground("#0369a1").setFontColor("#ffffff").setFontWeight("bold");
+  }
+  sheet.getRange(2, 1, 1, 2).setValues([[template.subjek, template.body]]);
+  return true;
+}
+
+function renderTemplate(template, vars) {
+  let subjek = template.subjek;
+  Object.keys(vars).forEach(key => {
+    const re = new RegExp("@" + key + "(?![A-Za-z0-9_])", "g");
+    subjek = subjek.replace(re, vars[key]);
+  });
+  const bodyHtml = plainTextToHtml(template.body, vars);
+  return { subjek, bodyHtml };
+}
+
+// Ubah teks biasa menjadi HTML sederhana. @DAFTAR_TEMUAN diganti tabel temuan.
+function plainTextToHtml(text, vars) {
+  const esc = s => String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const lines = String(text).split("\n").map(l => esc(l));
+  const body = lines
+    .map(l => l.replace(/@OPD_NAMA(?![A-Za-z0-9_])/g, esc(vars.OPD_NAMA)))
+    .map(l => (l.trim() === "@DAFTAR_TEMUAN" ? vars.DAFTAR_TEMUAN : l))
+    .map(l => l === "" ? "<br/>" : l)
+    .map(l => l.startsWith("<table") ? l : `<p>${l}</p>`)
+    .join("");
+  return `<div style="font-family: Arial, sans-serif; padding: 20px; color: #1e293b; max-width: 640px; font-size: 14px; line-height: 1.6;">${body}</div>`;
+}
+
+function buildTemuanTable(items) {
+  const rows = items.map((it, idx) => `
+    <tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:bold;">${it.noLhp}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.jenisTemuan}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.judul}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.rekomendasi}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;">${it.sisaKerugian ? 'Rp ' + Number(it.sisaKerugian).toLocaleString('id-ID') : '-'}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.tglBatas ? Utilities.formatDate(it.tglBatas, "GMT+7", "dd MMM yyyy") : '-'}</td>
+    </tr>`).join("");
+  return `
+    <table style="width:100%;border-collapse:collapse;font-size:12px;color:#1e293b;margin:8px 0;">
+      <tr style="background:#1e3a8a;color:#fff;">
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">NO LHP</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JENIS</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JUDUL TEMUAN</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">REKOMENDASI</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:right;">SISA KERUGIAN</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">BATAS WAKTU</th>
+      </tr>
+      ${rows}
+    </table>`;
+}
+
+function sendTestEmail(to) {
+  const tpl = getEmailTemplate();
+  const items = getFindings().filter(f => f.statusTindakLanjut !== "Sesuai").slice(0, 3).map(f => ({
+    noLhp: f.noLhp, jenisTemuan: f.jenisTemuan, judul: f.judulTemuan,
+    rekomendasi: f.rekomendasi, sisaKerugian: f.nilaiRekomendasiRupiah || 0,
+    tglBatas: f.tglBatasWaktu ? new Date(f.tglBatasWaktu) : null,
+    statusTL: f.statusTindakLanjut
+  }));
+  const vars = {
+    OPD_NAMA: "Dinas Contoh (Uji Template)",
+    DAFTAR_TEMUAN: items.length ? buildTemuanTable(items) : '<p>Belum ada temuan yang perlu ditindaklanjuti.</p>'
+  };
+  const rendered = renderTemplate(tpl, vars);
+  GmailApp.sendEmail(to, rendered.subjek, "Mohon gunakan tampilan HTML.", { htmlBody: rendered.bodyHtml, name: CONFIG.SENDER_NAME });
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  const sheetLog = ss.getSheetByName(CONFIG.SHEET_LOG_EMAIL);
+  if (sheetLog) {
+    sheetLog.appendRow([
+      Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss"),
+      to, rendered.subjek, "Terkirim", "Email uji template dikirim via GAS GmailApp", "Test Template"
+    ]);
+  }
+  return true;
 }

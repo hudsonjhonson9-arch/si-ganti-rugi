@@ -4,15 +4,17 @@ import {
   Upload, 
   FileSpreadsheet, 
   PlusCircle, 
+  Plus,
   CheckCircle, 
   AlertCircle, 
   Download,
   Building2,
   Calendar,
-  DollarSign
+  DollarSign,
+  User
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { AuditFinding, JenisTemuan, OPD } from '../types';
+import { AuditFinding, JenisTemuan, OPD, Pegawai } from '../types';
 
 interface DataImportModalProps {
   isOpen: boolean;
@@ -43,6 +45,7 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
   const [rekomendasi, setRekomendasi] = useState('');
   const [nilaiRekomendasiRupiah, setNilaiRekomendasiRupiah] = useState<number>(0);
   const [tglBatasWaktu, setTglBatasWaktu] = useState('2026-08-30');
+  const [pegawaiList, setPegawaiList] = useState<Pegawai[]>([{ nama: '', nip: '', jabatan: '' }]);
 
   if (!isOpen) return null;
 
@@ -76,6 +79,7 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
       const rawJenis = (row['Jenis Temuan'] || row['Jenis'] || row['Kategori'] || '').toString();
       const jenisVal: JenisTemuan = rawJenis.toLowerCase().includes('admin') ? 'Temuan Administratif' : 'Temuan Keuangan';
 
+      const namaPegawai = (row['Nama Pegawai'] || row['Nama'] || '').toString();
       return {
         id: `FIND-XLSX-${Date.now()}-${idx}`,
         noLhp: row['No LHP'] || row['NoLHP'] || `LHP/0${idx+1}/XLSX/2026`,
@@ -95,6 +99,9 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
         statusTindakLanjut: 'Belum TL',
         statusPengirimanEmail: 'Pending',
         isMendesak: false,
+        pegawaiList: jenisVal === 'Temuan Keuangan' && namaPegawai
+          ? [{ nama: namaPegawai, nip: (row['NIP'] || '').toString(), jabatan: (row['Jabatan'] || '').toString() }]
+          : [],
         buktiList: [],
         logEmailList: []
       };
@@ -127,12 +134,25 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
       statusTindakLanjut: 'Belum TL',
       statusPengirimanEmail: 'Pending',
       isMendesak: false,
+      pegawaiList: jenisTemuan === 'Temuan Keuangan' ? pegawaiList.filter(p => p.nama.trim()) : [],
       buktiList: [],
       logEmailList: []
     };
 
     onAddFinding(newFinding);
     onClose();
+  };
+
+  const updatePegawai = (idx: number, field: keyof Pegawai, value: string) => {
+    setPegawaiList(prev => prev.map((p, i) => i === idx ? { ...p, [field]: value } : p));
+  };
+
+  const addPegawai = () => {
+    setPegawaiList(prev => [...prev, { nama: '', nip: '', jabatan: '' }]);
+  };
+
+  const removePegawai = (idx: number) => {
+    setPegawaiList(prev => prev.filter((_, i) => i !== idx));
   };
 
   const downloadSampleTemplate = () => {
@@ -146,7 +166,10 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
         'Detail': 'Kekurangan tebal aspal pada STA 02',
         'Rekomendasi': 'Menyetorkan kelebihan bayar Rp 50.000.000,- ke Kasda',
         'Nilai Rekomendasi': 50000000,
-        'Batas Waktu': '2026-08-25'
+        'Batas Waktu': '2026-08-25',
+        'Nama Pegawai': 'Hendra Wijaya',
+        'NIP': '197508121999031002',
+        'Jabatan': 'Kepala Dinas PUPR'
       },
       {
         'No LHP': 'LHP/12/INSP/2026',
@@ -227,9 +250,9 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
             </div>
 
             {/* Drag Drop Area */}
-            <div className="border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center hover:border-blue-500 hover:bg-blue-50/30 transition cursor-pointer">
+            <label className="block border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center hover:border-blue-500 hover:bg-blue-50/30 transition cursor-pointer">
               <Upload className="w-10 h-10 text-slate-400 mx-auto mb-2" />
-              <label className="block text-xs font-bold text-slate-700 cursor-pointer">
+              <span className="block text-xs font-bold text-slate-700">
                 Pilih atau Drag File Excel (.xlsx, .xls)
                 <input 
                   type="file" 
@@ -237,11 +260,11 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
                   onChange={handleFileUpload} 
                   className="hidden" 
                 />
-              </label>
-              <p className="text-[11px] text-slate-400 mt-1">
+              </span>
+              <span className="text-[11px] text-slate-400 mt-1">
                 {importFileName ? `File Terpilih: ${importFileName}` : 'Ukuran maksimal 10MB'}
-              </p>
-            </div>
+              </span>
+            </label>
 
             {/* Preview Parsed Items */}
             {excelPreview.length > 0 && (
@@ -393,6 +416,60 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
                 />
               </div>
             </div>
+
+{jenisTemuan === 'Temuan Keuangan' && (
+              <div className="border border-amber-200 rounded-xl p-4 bg-amber-50/50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                    <User className="w-4 h-4 text-amber-600" />
+                    Data Pegawai Penanggung Jawab
+                  </label>
+                  <button
+                    type="button"
+                    onClick={addPegawai}
+                    className="text-[11px] font-bold text-amber-700 hover:text-amber-900 flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Tambah Pegawai
+                  </button>
+                </div>
+                {pegawaiList.map((p, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-start">
+                    <input
+                      type="text"
+                      placeholder="Nama Lengkap"
+                      value={p.nama}
+                      onChange={(e) => updatePegawai(idx, 'nama', e.target.value)}
+                      className="w-full p-2 bg-white border border-amber-200 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="NIP"
+                      value={p.nip}
+                      onChange={(e) => updatePegawai(idx, 'nip', e.target.value)}
+                      className="w-full p-2 bg-white border border-amber-200 rounded-lg text-xs font-mono"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Jabatan"
+                        value={p.jabatan}
+                        onChange={(e) => updatePegawai(idx, 'jabatan', e.target.value)}
+                        className="w-full p-2 bg-white border border-amber-200 rounded-lg text-xs"
+                      />
+                      {pegawaiList.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removePegawai(idx)}
+                          className="p-2 text-rose-500 hover:text-rose-700 shrink-0"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
               <button type="button" onClick={onClose} className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700">

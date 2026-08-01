@@ -10,7 +10,8 @@ import {
   CheckCircle2, 
   AlertTriangle,
   RefreshCw,
-  Crown
+  Crown,
+  Mail
 } from 'lucide-react';
 import { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, UrgentNotification, SmtpConfig, ExecutiveSummaryStats, BuktiTindakLanjut } from './types';
 import { DEFAULT_SMTP_CONFIG } from './mockData';
@@ -23,7 +24,9 @@ import { FindingsTable } from './components/FindingsTable';
 import { ExecutiveAnalytics } from './components/ExecutiveAnalytics';
 import { AppsScriptLogPanel } from './components/AppsScriptLogPanel';
 import { OpdAccountManager } from './components/OpdAccountManager';
+import { EmailTemplateSettings } from './components/EmailTemplateSettings';
 import { DataImportModal } from './components/DataImportModal';
+import { LhpImportModal } from './components/LhpImportModal';
 import { ProofUploadModal } from './components/ProofUploadModal';
 import { PushNotificationModal } from './components/PushNotificationModal';
 
@@ -50,6 +53,7 @@ export default function App() {
 
   // Modals & UI Controls
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isLhpImportOpen, setIsLhpImportOpen] = useState(false);
   const [isProofModalOpen, setIsProofModalOpen] = useState(false);
   const [selectedFindingForProof, setSelectedFindingForProof] = useState<AuditFinding | null>(null);
   const [isUrgentModalOpen, setIsUrgentModalOpen] = useState(false);
@@ -63,12 +67,22 @@ export default function App() {
   useEffect(() => {
     Promise.all([
       fetchFindings(), fetchOpds(), fetchDailyLogs(), fetchEmailLogs(), fetchSmtpConfig()
-    ]).then(([findings, opds, logs, emails, smtp]) => {
-      if (findings.length) setFindings(findings);
+    ]).then(([fData, opds, logs, emails, smtp]) => {
       if (opds.length) setOpdList(opds);
       if (logs.length) setDailyLogs(logs);
       if (emails.length) setRecentEmailLogs(emails);
       if (smtp) { setSmtpConfig(smtp); setIsGasConnected(true); }
+      if (fData.length) {
+        // ponytail: match opdId from opdNama for GAS data
+        const enriched = fData.map(f => {
+          if (!f.opdId) {
+            const match = opds.find(o => o.nama === f.opdNama || o.nama.includes(f.opdNama) || f.opdNama.includes(o.nama));
+            if (match) f.opdId = match.id;
+          }
+          return f;
+        });
+        setFindings(enriched);
+      }
     }).catch(() => {});
   }, []);
 
@@ -385,6 +399,18 @@ export default function App() {
                 </button>
               )}
 
+              {user.role === 'admin' && (
+                <button
+                  onClick={() => setActiveTab('email_template')}
+                  className={`px-4 py-2.5 rounded-xl transition flex items-center space-x-2 shrink-0 ${
+                    activeTab === 'email_template' ? 'bg-blue-600 text-white shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
+                  }`}
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>Pengaturan Template Email</span>
+                </button>
+              )}
+
             </div>
           </nav>
 
@@ -414,6 +440,7 @@ export default function App() {
                 onSendManualEmail={handleSendManualEmail}
                 onOpenProofModal={handleOpenProofModal}
                 onOpenAddModal={() => setIsImportModalOpen(true)}
+                onOpenLhpImport={() => setIsLhpImportOpen(true)}
                 onVerifyProof={handleVerifyProof}
                 isSendingEmail={isSendingEmailFindingId}
               />
@@ -452,6 +479,11 @@ export default function App() {
               />
             )}
 
+            {/* Tab 6: Email Template Settings */}
+            {activeTab === 'email_template' && user.role === 'admin' && (
+              <EmailTemplateSettings onToast={showToast} />
+            )}
+
           </main>
 
           {/* Modals */}
@@ -460,6 +492,13 @@ export default function App() {
             onClose={() => setIsImportModalOpen(false)}
             opdList={opdList}
             onAddFinding={handleAddFinding}
+            onAddMultipleFindings={handleAddMultipleFindings}
+          />
+
+          <LhpImportModal
+            isOpen={isLhpImportOpen}
+            onClose={() => setIsLhpImportOpen(false)}
+            opdList={opdList}
             onAddMultipleFindings={handleAddMultipleFindings}
           />
 

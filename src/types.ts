@@ -1,3 +1,9 @@
+export interface Pegawai {
+  nama: string;
+  nip: string;
+  jabatan: string;
+}
+
 export type UserRole = 'admin' | 'opd' | 'pimpinan';
 
 export type StatusTindakLanjut = 'Belum TL' | 'Proses TL' | 'Sesuai' | 'Ditolak';
@@ -73,6 +79,7 @@ export interface AuditFinding {
   tglPengirimanTerakhir?: string;
   catatanVerifikasiAuditor?: string;
   isMendesak: boolean;
+  pegawaiList: Pegawai[];
   buktiList: BuktiTindakLanjut[];
   logEmailList: LogEmail[];
 }
@@ -90,6 +97,11 @@ export interface SmtpConfig {
   appsScriptDeploymentId: string;
   isSheetSynced: boolean;
   lastSheetSyncTime?: string;
+}
+
+export interface EmailTemplate {
+  subjek: string;
+  body: string;
 }
 
 export interface UrgentNotification {
