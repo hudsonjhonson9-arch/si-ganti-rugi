@@ -426,6 +426,7 @@ function sendDailyReminders(opdFilter) {
       detail: row[8] || "",
       rekomendasi: row[9] || "",
       sisaKerugian: Number(row[12]) || 0,
+      nilaiTemuan: Number(row[10]) || 0,
       tglBatas: row[14] ? new Date(row[14]) : null,
       statusTL: row[15] || "Belum TL",
       atasNama: row[19] || ""
@@ -518,6 +519,7 @@ function buildTemuanTable(items) {
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.judul}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.detail || '-'}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.rekomendasi}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;">${it.nilaiTemuan ? 'Rp ' + Number(it.nilaiTemuan).toLocaleString('id-ID') : '-'}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;">${it.sisaKerugian ? 'Rp ' + Number(it.sisaKerugian).toLocaleString('id-ID') : '-'}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.tglBatas ? Utilities.formatDate(it.tglBatas, "GMT+7", "dd MMM yyyy") : '-'}</td>
     </tr>`).join("");
@@ -530,6 +532,7 @@ function buildTemuanTable(items) {
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JUDUL TEMUAN</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">DETAIL</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">REKOMENDASI</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:right;">NILAI TEMUAN</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:right;">SISA KERUGIAN</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">BATAS WAKTU</th>
       </tr>
@@ -542,6 +545,7 @@ function sendTestEmail(to) {
   const items = getFindings().filter(f => f.statusTindakLanjut !== "Sesuai").slice(0, 3).map(f => ({
     noLhp: f.noLhp, jenisTemuan: f.jenisTemuan, judul: f.judulTemuan,
     rekomendasi: f.rekomendasi, sisaKerugian: f.nilaiRekomendasiRupiah || 0,
+    nilaiTemuan: f.nilaiRekomendasiRupiah || 0,
     tglBatas: f.tglBatasWaktu ? new Date(f.tglBatasWaktu) : null,
     statusTL: f.statusTindakLanjut,
     atasNama: (f.pegawaiList && f.pegawaiList[0] && f.pegawaiList[0].nama) || ""
