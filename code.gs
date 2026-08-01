@@ -291,6 +291,20 @@ function getOpds() {
   return result;
 }
 
+// Map kode OPD -> email dari Master_OPD (fallback saat EMAIL_OPD di Data_Temuan kosong)
+function getOpdEmailMap() {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_OPD);
+  var map = {};
+  if (!sheet) return map;
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (r[0] && r[2]) map[String(r[0]).trim()] = String(r[2]).trim();
+  }
+  return map;
+}
+
 function getDailyLogs() {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   var sheet = ss.getSheetByName(CONFIG.SHEET_LOG_HARIAN);
@@ -382,7 +396,8 @@ function sendDailyReminders(opdFilter) {
   const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   const sheetTemuan = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
   const sheetLog = ss.getSheetByName(CONFIG.SHEET_LOG_EMAIL);
-  
+  const emailByKode = getOpdEmailMap();
+
   if (!sheetTemuan) return;
   
   const data = sheetTemuan.getDataRange().getValues();
@@ -396,8 +411,9 @@ function sendDailyReminders(opdFilter) {
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     if (row[15] === "Sesuai") continue; // yang belum tuntas saja
-    const opdEmail = (row[6] || "").toString().trim();
     const opdKode = (row[4] || "").toString().trim();
+    // EMAIL_OPD sering kosong di Data_Temuan — fallback ke Master_OPD
+    const opdEmail = (row[6] || "").toString().trim() || emailByKode[opdKode] || "";
     if (!opdEmail) continue;
     if (opdFilter && opdFilter !== opdKode) continue; // mode manual: hanya OPD target
     if (!groups[opdEmail]) {
