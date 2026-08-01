@@ -210,6 +210,10 @@ function doPost(e) {
         sendDailyReminders();
         result.success = true;
         break;
+      case "sendReminderToOpd":
+        sendDailyReminders(body.opdKode || body.opdNama);
+        result.success = true;
+        break;
       case "sendTestEmail":
         sendTestEmail(body.to);
         result.success = true;
@@ -374,7 +378,7 @@ function addMultipleFindingsSheet(findings) {
 /**
  * Trigger Otomatis Harian (Cron Job)
  */
-function sendDailyReminders() {
+function sendDailyReminders(opdFilter) {
   const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   const sheetTemuan = ss.getSheetByName(CONFIG.SHEET_TEMUAN);
   const sheetLog = ss.getSheetByName(CONFIG.SHEET_LOG_EMAIL);
@@ -393,7 +397,9 @@ function sendDailyReminders() {
     const row = data[i];
     if (row[15] === "Sesuai") continue; // yang belum tuntas saja
     const opdEmail = (row[6] || "").toString().trim();
+    const opdKode = (row[4] || "").toString().trim();
     if (!opdEmail) continue;
+    if (opdFilter && opdFilter !== opdKode) continue; // mode manual: hanya OPD target
     if (!groups[opdEmail]) {
       groups[opdEmail] = { opdNama: row[5] || "OPD", items: [] };
     }
@@ -401,6 +407,7 @@ function sendDailyReminders() {
       noLhp: row[1] || "",
       jenisTemuan: row[3] || "Temuan Keuangan",
       judul: row[7] || "",
+      detail: row[8] || "",
       rekomendasi: row[9] || "",
       sisaKerugian: Number(row[12]) || 0,
       tglBatas: row[14] ? new Date(row[14]) : null,
@@ -484,6 +491,7 @@ function buildTemuanTable(items) {
       <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:bold;">${it.noLhp}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.jenisTemuan}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.judul}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.detail || '-'}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.rekomendasi}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;">${it.sisaKerugian ? 'Rp ' + Number(it.sisaKerugian).toLocaleString('id-ID') : '-'}</td>
       <td style="padding:8px 10px;border:1px solid #e2e8f0;">${it.tglBatas ? Utilities.formatDate(it.tglBatas, "GMT+7", "dd MMM yyyy") : '-'}</td>
@@ -494,6 +502,7 @@ function buildTemuanTable(items) {
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">NO LHP</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JENIS</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">JUDUL TEMUAN</th>
+        <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">DETAIL</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">REKOMENDASI</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:right;">SISA KERUGIAN</th>
         <th style="padding:8px 10px;border:1px solid #1e3a8a;text-align:left;">BATAS WAKTU</th>

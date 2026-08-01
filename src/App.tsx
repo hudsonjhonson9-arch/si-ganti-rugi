@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, UrgentNotification, SmtpConfig, ExecutiveSummaryStats, BuktiTindakLanjut } from './types';
 import { DEFAULT_SMTP_CONFIG } from './mockData';
-import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd, syncAddFinding, syncAddMultipleFindings } from './utils/gasApi';
+import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd, syncAddFinding, syncAddMultipleFindings, triggerSendReminders, sendReminderToOpd } from './utils/gasApi';
 import { ThemeProvider } from './theme';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
@@ -116,102 +116,64 @@ export default function App() {
     totalMendesak
   };
 
-  // Google Apps Script Trigger Handler (Simulates GAS Cron execution)
+  // Google Apps Script Trigger Handler (panggil backend nyata, email per OPD berisi list temuan)
   const handleTriggerEmailCron = () => {
     setIsTriggeringGasCron(true);
+    triggerSendReminders();
     setTimeout(() => {
-      const nowStr = new Date().toLocaleString('id-ID');
-      let successCount = 0;
-      let failCount = 0;
-
-      const updatedFindings = findings.map(f => {
-        if (f.statusTindakLanjut !== 'Sesuai') {
-          // Simulate 1 random failure to demonstrate technical failure detection
-          const isFail = f.id === 'FIND-003';
-          const newLog: LogEmail = {
-            id: `LOG-${Date.now()}-${Math.floor(Math.random()*100)}`,
-            tglKirim: nowStr,
-            penerimaEmail: f.opdEmail,
-            subjek: `[SiGantiRugi] Pengingat Otomatis: Batas Waktu Tindak Lanjut ${f.noLhp}`,
-            status: isFail ? 'Gagal' : 'Terkirim',
-            pesanLog: isFail ? 'Server email OPD menolak koneksi (452 Storage Full)' : 'Email terkirim via Gmail SMTP GAS.',
-            sumberTrigger: 'Cron Otomatis',
-            kendalaTeknis: isFail ? 'Mailbox OPD Penuh' : undefined
-          };
-
-          if (isFail) {
-            failCount++;
-          } else {
-            successCount++;
-          }
-
-          setRecentEmailLogs(prev => [newLog, ...prev]);
-
-          return {
-            ...f,
-            statusPengirimanEmail: isFail ? 'Gagal' as const : 'Terkirim' as const,
-            tglPengirimanTerakhir: nowStr,
-            logEmailList: [newLog, ...f.logEmailList]
-          };
+      Promise.all([fetchFindings(), fetchDailyLogs(), fetchEmailLogs()]).then(([f, logs, emails]) => {
+        if (f.length) {
+          const enriched = f.map((item) => {
+            if (!item.opdId) {
+              const match = opdList.find(o => o.nama === item.opdNama || o.nama.includes(item.opdNama) || item.opdNama.includes(o.nama));
+              if (match) item.opdId = match.id;
+            }
+            return item;
+          });
+          setFindings(enriched);
         }
-        return f;
+        if (logs.length) setDailyLogs(logs);
+        if (emails.length) setRecentEmailLogs(emails);
+        setIsTriggeringGasCron(false);
+        showToast('Pengingat dikirim ke email per OPD berisi daftar temuan. Lihat Log Pengiriman.');
+      }).catch(() => {
+        setIsTriggeringGasCron(false);
+        showToast('Gagal memicu pengiriman pengingat.');
       });
-
-      setFindings(updatedFindings);
-
-      // Create Daily Audit Log
-      const todayDate = new Date().toISOString().split('T')[0];
-      const newDailyLog: LogVerifikasiHarian = {
-        id: `VERIF-${Date.now()}`,
-        tanggal: todayDate,
-        verifikator: 'Cron GAS Manual Trigger',
-        statusLog: failCount > 0 ? 'Perlu Perhatian' : 'Lengkap',
-        jumlahEmailTerkirim: successCount,
-        jumlahEmailGagal: failCount,
-        catatanHarian: `Eksekusi pengingat otomatis selesai. Terkirim: ${successCount}, Gagal: ${failCount}.`
-      };
-
-      setDailyLogs(prev => [newDailyLog, ...prev]);
-      setSmtpConfig(prev => ({ ...prev, lastSheetSyncTime: nowStr }));
-      setIsTriggeringGasCron(false);
-      showToast(`Penguji Google Apps Script selesai. ${successCount} email terkirim, ${failCount} kendala teknis.`);
-    }, 1500);
+    }, 2500);
   };
 
   // Manual Trigger Email to Specific OPD Finding
   const handleSendManualEmail = (findingId: string) => {
     setIsSendingEmailFindingId(findingId);
-    setTimeout(() => {
-      const nowStr = new Date().toLocaleString('id-ID');
-      const targetFinding = findings.find(f => f.id === findingId);
-      if (!targetFinding) return;
-
-      const newLog: LogEmail = {
-        id: `LOG-MANUAL-${Date.now()}`,
-        tglKirim: nowStr,
-        penerimaEmail: targetFinding.opdEmail,
-        subjek: `[SiGantiRugi] PERINGATAN AUDITOR: Tindak Lanjut LHP ${targetFinding.noLhp}`,
-        status: 'Terkirim',
-        pesanLog: 'Email pengingat manual terkirim via Gmail SMTP.',
-        sumberTrigger: 'Trigger Manual'
-      };
-
-      setFindings(prev => prev.map(f => {
-        if (f.id === findingId) {
-          return {
-            ...f,
-            statusPengirimanEmail: 'Terkirim',
-            tglPengirimanTerakhir: nowStr,
-            logEmailList: [newLog, ...f.logEmailList]
-          };
-        }
-        return f;
-      }));
-
-      setRecentEmailLogs(prev => [newLog, ...prev]);
+    const targetFinding = findings.find(f => f.id === findingId);
+    const opd = targetFinding ? opdList.find(o => o.id === targetFinding.opdId) : null;
+    if (!opd) {
       setIsSendingEmailFindingId(null);
-      showToast(`Email pengingat manual berhasil dikirimkan ke ${targetFinding.opdEmail}`);
-    }, 1200);
+      showToast('OPD temuan belum terhubung ke akun email.');
+      return;
+    }
+    sendReminderToOpd(opd.kode);
+    setTimeout(() => {
+      Promise.all([fetchFindings(), fetchEmailLogs()]).then(([f, emails]) => {
+        if (f.length) {
+          const enriched = f.map((item) => {
+            if (!item.opdId) {
+              const match = opdList.find(o => o.nama === item.opdNama || o.nama.includes(item.opdNama) || item.opdNama.includes(o.nama));
+              if (match) item.opdId = match.id;
+            }
+            return item;
+          });
+          setFindings(enriched);
+        }
+        if (emails.length) setRecentEmailLogs(emails);
+        setIsSendingEmailFindingId(null);
+        showToast(`Pengingat terkirim ke email ${opd.nama} berisi daftar temuannya.`);
+      }).catch(() => {
+        setIsSendingEmailFindingId(null);
+        showToast('Gagal mengirim pengingat manual.');
+      });
+    }, 2000);
   };
 
   // Adding New Findings

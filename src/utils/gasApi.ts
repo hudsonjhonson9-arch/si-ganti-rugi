@@ -78,6 +78,10 @@ export async function triggerSendReminders(): Promise<boolean> {
   return (await gasPost<{success: boolean}>('sendReminders', {}))?.success ?? false;
 }
 
+export async function sendReminderToOpd(opdKode: string): Promise<boolean> {
+  return (await gasPost<{success: boolean}>('sendReminderToOpd', { opdKode }))?.success ?? false;
+}
+
 export async function syncAddFinding(finding: AuditFinding): Promise<boolean> {
   return (await gasPost<{success: boolean}>('addFinding', { finding }))?.success ?? false;
 }
