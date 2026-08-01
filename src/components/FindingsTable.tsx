@@ -27,7 +27,7 @@ interface FindingsTableProps {
   opdList: OPD[];
   userRole: string;
   currentOpdId: string;
-  onSendManualEmail: (findingId: string) => void;
+  onSendReminderOpd: (opdId: string) => void;
   onOpenProofModal: (finding: AuditFinding) => void;
   onOpenAddModal: () => void;
   onOpenLhpImport: () => void;
@@ -40,7 +40,7 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
   opdList,
   userRole,
   currentOpdId,
-  onSendManualEmail,
+  onSendReminderOpd,
   onOpenProofModal,
   onOpenAddModal,
   onOpenLhpImport,
@@ -246,9 +246,9 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
 
             return (
               <div key={opdId} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <button
+                <div
                   onClick={() => toggleOpd(opdId)}
-                  className="w-full flex items-center justify-between px-5 py-4 bg-gradient-to-r from-slate-50 to-white hover:from-blue-50/50 transition border-b border-slate-100"
+                  className="w-full flex items-center justify-between px-5 py-4 bg-gradient-to-r from-slate-50 to-white hover:from-blue-50/50 transition border-b border-slate-100 cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
                     <Building2 className="w-5 h-5 text-blue-600 shrink-0" />
@@ -261,9 +261,19 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
                     <span className="text-slate-500">{opdFindings.length} temuan</span>
                     <span className="text-emerald-600 font-bold">{selesaiCount} selesai</span>
                     <span className="text-slate-700 font-mono font-bold">{formatRp(totalRek)}</span>
+                    {userRole === 'admin' && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onSendReminderOpd(opdId); }}
+                        disabled={isSendingEmail === opdId}
+                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-[11px] transition flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Send className={`w-3.5 h-3.5 ${isSendingEmail === opdId ? 'animate-spin' : ''}`} />
+                        <span>Kirim Pengingat</span>
+                      </button>
+                    )}
                     {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
                   </div>
-                </button>
+                </div>
 
                 {isExpanded && (
                   <div className="overflow-x-auto">
@@ -373,7 +383,7 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
                                 </span>
                               </td>
 
-                              <td className="py-3.5 px-4 text-center align-top space-y-2">
+                              <td className="py-3.5 px-4 text-center align-top">
                                 <button
                                   onClick={() => onOpenProofModal(finding)}
                                   className="w-full px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg border border-indigo-200 text-[11px] transition flex items-center justify-center gap-1"
@@ -381,17 +391,6 @@ export const FindingsTable: React.FC<FindingsTableProps> = ({
                                   <Upload className="w-3.5 h-3.5" />
                                   <span>{userRole === 'opd' ? 'Upload Bukti' : 'Kelola Bukti'}</span>
                                 </button>
-
-                                {userRole === 'admin' && (
-                                  <button
-                                    onClick={() => onSendManualEmail(finding.id)}
-                                    disabled={isSendingEmail === finding.id}
-                                    className="w-full px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-[11px] transition flex items-center justify-center gap-1 disabled:opacity-50"
-                                  >
-                                    <Send className={`w-3.5 h-3.5 ${isSendingEmail === finding.id ? 'animate-spin' : ''}`} />
-                                    <span>Kirim Pengingat</span>
-                                  </button>
-                                )}
                               </td>
                             </tr>
                           );

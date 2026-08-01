@@ -143,14 +143,13 @@ export default function App() {
     }, 2500);
   };
 
-  // Manual Trigger Email to Specific OPD Finding
-  const handleSendManualEmail = (findingId: string) => {
-    setIsSendingEmailFindingId(findingId);
-    const targetFinding = findings.find(f => f.id === findingId);
-    const opd = targetFinding ? opdList.find(o => o.id === targetFinding.opdId) : null;
+  // Manual Trigger Email to a Specific OPD (contains all its findings)
+  const handleSendManualEmail = (opdId: string) => {
+    setIsSendingEmailFindingId(opdId);
+    const opd = opdList.find(o => o.id === opdId);
     if (!opd) {
       setIsSendingEmailFindingId(null);
-      showToast('OPD temuan belum terhubung ke akun email.');
+      showToast('OPD belum terhubung ke akun email.');
       return;
     }
     sendReminderToOpd(opd.kode);
@@ -401,7 +400,7 @@ export default function App() {
                 opdList={opdList}
             userRole={user.role}
                 currentOpdId={selectedOpdId}
-                onSendManualEmail={handleSendManualEmail}
+                onSendReminderOpd={handleSendManualEmail}
                 onOpenProofModal={handleOpenProofModal}
                 onOpenAddModal={() => setIsImportModalOpen(true)}
                 onOpenLhpImport={() => setIsLhpImportOpen(true)}
