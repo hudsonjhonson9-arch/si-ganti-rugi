@@ -92,6 +92,7 @@ export interface SmtpConfig {
   senderName: string;
   enableFailureAlert: boolean;
   failureAlertRecipient: string;
+  defaultJangkaWaktuHari: number;
   cronInterval: 'Setiap Hari (08.00)' | 'Setiap Hari (12.00)' | 'Setiap 12 Jam' | 'Setiap Jam';
   googleSheetUrl: string;
   appsScriptDeploymentId: string;

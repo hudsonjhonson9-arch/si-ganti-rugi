@@ -74,6 +74,10 @@ export async function sendTestEmail(to: string): Promise<boolean> {
   return (await gasPost<{success: boolean}>('sendTestEmail', { to }))?.success ?? false;
 }
 
+export async function syncUpdateSmtpConfig(config: SmtpConfig): Promise<boolean> {
+  return (await gasPost<{success: boolean}>('updateSmtpConfig', { config }))?.success ?? false;
+}
+
 export async function triggerSendReminders(): Promise<boolean> {
   return (await gasPost<{success: boolean}>('sendReminders', {}))?.success ?? false;
 }

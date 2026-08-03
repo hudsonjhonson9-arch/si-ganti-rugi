@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AuditFinding, OPD, LogVerifikasiHarian, LogEmail, UrgentNotification, SmtpConfig, ExecutiveSummaryStats, BuktiTindakLanjut } from './types';
 import { DEFAULT_SMTP_CONFIG } from './mockData';
-import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd, syncAddFinding, syncAddMultipleFindings, triggerSendReminders, sendReminderToOpd } from './utils/gasApi';
+import { fetchFindings, fetchOpds, fetchDailyLogs, fetchEmailLogs, fetchSmtpConfig, syncAddOpd, syncAddFinding, syncAddMultipleFindings, triggerSendReminders, sendReminderToOpd, syncUpdateSmtpConfig } from './utils/gasApi';
 import { ThemeProvider } from './theme';
 import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
@@ -29,6 +29,7 @@ import { DataImportModal } from './components/DataImportModal';
 import { LhpImportModal } from './components/LhpImportModal';
 import { ProofUploadModal } from './components/ProofUploadModal';
 import { PushNotificationModal } from './components/PushNotificationModal';
+import { SettingsModal } from './components/SettingsModal';
 
 export default function App() {
   const [user, setUser] = useState<{username: string; role: string; nama: string} | null>(() => {
@@ -57,6 +58,7 @@ export default function App() {
   const [isProofModalOpen, setIsProofModalOpen] = useState(false);
   const [selectedFindingForProof, setSelectedFindingForProof] = useState<AuditFinding | null>(null);
   const [isUrgentModalOpen, setIsUrgentModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isSendingEmailFindingId, setIsSendingEmailFindingId] = useState<string | null>(null);
   const [isTriggeringGasCron, setIsTriggeringGasCron] = useState(false);
   const [isSendingPeriodicReport, setIsSendingPeriodicReport] = useState(false);
@@ -279,6 +281,13 @@ export default function App() {
     }, 1500);
   };
 
+  const handleSaveSmtpConfig = async (newConfig: SmtpConfig) => {
+    setSmtpConfig(newConfig);
+    await syncUpdateSmtpConfig(newConfig);
+    setIsSettingsModalOpen(false);
+    showToast('Pengaturan jangka waktu & interval pengingat berhasil disimpan!');
+  };
+
   return (
     <ThemeProvider>
       {!user ? (
@@ -304,6 +313,7 @@ export default function App() {
             urgentNotifications={urgentNotifications}
             onMarkNotificationRead={handleMarkNotifRead}
             onOpenUrgentModal={() => setIsUrgentModalOpen(true)}
+            onOpenSettings={() => setIsSettingsModalOpen(true)}
           />
 
           {/* Secondary Main Navigation Tabs Bar */}
@@ -454,6 +464,7 @@ export default function App() {
             isOpen={isImportModalOpen}
             onClose={() => setIsImportModalOpen(false)}
             opdList={opdList}
+            defaultJangkaWaktuHari={smtpConfig.defaultJangkaWaktuHari}
             onAddFinding={handleAddFinding}
             onAddMultipleFindings={handleAddMultipleFindings}
           />
@@ -482,6 +493,13 @@ export default function App() {
             findings={findings}
             failedEmailLogs={recentEmailLogs.filter(l => l.status === 'Gagal')}
             onSendPushAlert={handleSendPushAlert}
+          />
+
+          <SettingsModal
+            isOpen={isSettingsModalOpen}
+            onClose={() => setIsSettingsModalOpen(false)}
+            config={smtpConfig}
+            onSave={handleSaveSmtpConfig}
           />
 
           {/* Footer */}

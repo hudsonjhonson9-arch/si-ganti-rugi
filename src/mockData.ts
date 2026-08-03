@@ -8,6 +8,7 @@ export const DEFAULT_SMTP_CONFIG: SmtpConfig = {
   senderName: 'SiGantiRugi - Inspektorat Daerah',
   enableFailureAlert: true,
   failureAlertRecipient: 'admin.inspektorat@kab.go.id',
+  defaultJangkaWaktuHari: 60,
   cronInterval: 'Setiap Hari (08.00)',
   googleSheetUrl: 'https://docs.google.com/spreadsheets/d/164l3E3jhYQI-2Q-CukpSLO2_y1LlakVGmF65HcRuH8A/edit?gid=0#gid=0',
   appsScriptDeploymentId: 'AKfycbypUewDB1MJw0QXT1bIcaq2f2bFX08Ardx2i8uCGSk4c6AxouOr92BTtLwkNlvtBTSXRA',
@@ -76,6 +77,11 @@ function doPost(e) {
         break;
       case "addFinding":
         result.data = addFinding(body.finding);
+        result.success = true;
+        break;
+      case "updateSmtpConfig":
+        updateSmtpConfig(body.config);
+        result.data = getSmtpConfig();
         result.success = true;
         break;
       case "addMultipleFindings":
@@ -222,6 +228,7 @@ function getEmailLogs() {
 }
 
 function getSmtpConfig() {
+  var cfg = readConfig();
   return {
     useGmailApi: true,
     smtpHost: "smtp.gmail.com",
@@ -230,12 +237,40 @@ function getSmtpConfig() {
     senderName: CONFIG.SENDER_NAME,
     enableFailureAlert: true,
     failureAlertRecipient: CONFIG.ADMIN_EMAIL,
-    cronInterval: "Setiap Hari (08.00)",
+    defaultJangkaWaktuHari: Number(cfg.defaultJangkaWaktuHari) || 60,
+    cronInterval: cfg.cronInterval || "Setiap Hari (08.00)",
     googleSheetUrl: "https://docs.google.com/spreadsheets/d/" + CONFIG.SPREADSHEET_ID + "/edit",
     appsScriptDeploymentId: "",
     isSheetSynced: true,
     lastSheetSyncTime: Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss")
   };
+}
+
+function readConfig() {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_CONFIG);
+  var map = {};
+  if (!sheet) return map;
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0]) map[rows[i][0]] = rows[i][1];
+  }
+  return map;
+}
+
+function updateSmtpConfig(config) {
+  var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.SHEET_CONFIG);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEET_CONFIG);
+    sheet.getRange(1, 1, 1, 2).setValues([["KEY", "VALUE"]])
+      .setBackground("#b45309").setFontColor("#ffffff").setFontWeight("bold");
+  } else {
+    var n = sheet.getLastRow();
+    if (n > 1) sheet.getRange(2, 1, n - 1, 2).clearContent();
+  }
+  sheet.appendRow(["defaultJangkaWaktuHari", String(config.defaultJangkaWaktuHari)]);
+  sheet.appendRow(["cronInterval", config.cronInterval]);
 }
 
 // ─── AUTH ──────────────────────────────────────────────────────
@@ -327,7 +362,7 @@ function sendDailyRemindersWeb() {
 
 function setupSpreadsheetDatabase() {
   var ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  var sheets = ["Data_Temuan", "Daftar_OPD", "Log_Email", "Log_Verifikasi_Harian", "Users"];
+var sheets = ["Data_Temuan", "Daftar_OPD", "Log_Email", "Log_Verifikasi_Harian", "Users"];
   var headers = [
     ["ID","NO_LHP","TAHUN","JENIS_TEMUAN","KATEGORI","OPD_NAMA","OPD_EMAIL","JUDUL_TEMUAN","DETAIL_TEMUAN","REKOMENDASI","NILAI_REKOMENDASI","NILAI_DISETOR","SISA_KERUGIAN","TGL_TEMUAN","TGL_BATAS_WAKTU","STATUS_TL","STATUS_EMAIL","TGL_KIRIM_TERAKHIR","IS_MENDESAK","NAMA_PEGAWAI","NIP_PEGAWAI","JABATAN_PEGAWAI"],
     ["KODE_OPD","NAMA_OPD","EMAIL","TELEPON","PENANGGUNG_JAWAB","NIP"],
@@ -344,6 +379,14 @@ function setupSpreadsheetDatabase() {
   }
   ss.getRange("Users!A2:D2").setValues([
     ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumba Barat"]
+  ]);
+  var cfgSheet = ss.getSheetByName("Config");
+  if (!cfgSheet) { cfgSheet = ss.insertSheet("Config"); } else { cfgSheet.clear(); }
+  cfgSheet.getRange(1, 1, 1, 2).setValues([["KEY", "VALUE"]])
+    .setBackground("#b45309").setFontColor("#ffffff").setFontWeight("bold");
+  cfgSheet.getRange(2, 1, 2, 2).setValues([
+    ["defaultJangkaWaktuHari", "60"],
+    ["cronInterval", "Setiap Hari (08.00)"]
   ]);
   Logger.log("Database setup complete: " + sheets.length + " sheets.");
 }

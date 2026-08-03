@@ -5,7 +5,8 @@ import {
   X,
   Radio,
   Sun,
-  Moon
+  Moon,
+  Settings
 } from 'lucide-react';
 import { OPD, UrgentNotification } from '../types';
 import { useTheme } from '../theme';
@@ -19,6 +20,7 @@ interface NavbarProps {
   urgentNotifications: UrgentNotification[];
   onMarkNotificationRead: (notifId: string) => void;
   onOpenUrgentModal: () => void;
+  onOpenSettings: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -29,7 +31,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpdSelect,
   urgentNotifications,
   onMarkNotificationRead,
-  onOpenUrgentModal
+  onOpenUrgentModal,
+  onOpenSettings
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
@@ -68,6 +71,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
+
+            {/* Settings (Admin Only) */}
+            {userRole === 'admin' && (
+              <button
+                onClick={onOpenSettings}
+                className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] rounded-lg transition border border-[var(--border)]"
+                title="Pengaturan Jangka Waktu"
+              >
+                <Settings className="w-5 h-5" />
+              </button>
+            )}
 
             {/* User Badge */}
             <div className="flex items-center gap-2 bg-[var(--bg-tertiary)] px-3 py-1.5 rounded-lg border border-[var(--border)]">

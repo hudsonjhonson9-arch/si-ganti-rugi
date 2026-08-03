@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   Upload, 
@@ -16,10 +16,17 @@ import {
 import * as XLSX from 'xlsx';
 import { AuditFinding, JenisTemuan, OPD, Pegawai } from '../types';
 
+const hitungBatasWaktu = (tglTemuan: string, jangkaHari: number): string => {
+  const d = new Date(tglTemuan + 'T00:00:00');
+  d.setDate(d.getDate() + jangkaHari);
+  return d.toISOString().split('T')[0];
+};
+
 interface DataImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   opdList: OPD[];
+  defaultJangkaWaktuHari: number;
   onAddFinding: (finding: AuditFinding) => void;
   onAddMultipleFindings: (findings: AuditFinding[]) => void;
 }
@@ -28,6 +35,7 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
   isOpen,
   onClose,
   opdList,
+  defaultJangkaWaktuHari,
   onAddFinding,
   onAddMultipleFindings
 }) => {
@@ -44,8 +52,15 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
   const [detailTemuan, setDetailTemuan] = useState('');
   const [rekomendasi, setRekomendasi] = useState('');
   const [nilaiRekomendasiRupiah, setNilaiRekomendasiRupiah] = useState<number>(0);
-  const [tglBatasWaktu, setTglBatasWaktu] = useState('2026-08-30');
+  const [tglBatasWaktu, setTglBatasWaktu] = useState(() => hitungBatasWaktu(new Date().toISOString().split('T')[0], defaultJangkaWaktuHari));
   const [pegawaiList, setPegawaiList] = useState<Pegawai[]>([{ nama: '', nip: '', jabatan: '' }]);
+
+  // Auto-hit batas waktu default = tglTemuan + jangka waktu (tetap bisa diedit per temuan)
+  useEffect(() => {
+    if (isOpen) {
+      setTglBatasWaktu(hitungBatasWaktu(new Date().toISOString().split('T')[0], defaultJangkaWaktuHari));
+    }
+  }, [isOpen, defaultJangkaWaktuHari]);
 
   if (!isOpen) return null;
 
@@ -95,7 +110,7 @@ export const DataImportModal: React.FC<DataImportModalProps> = ({
         nilaiRekomendasiRupiah: Number(row['Nilai Rekomendasi'] || row['Nominal Rp'] || 0),
         nilaiDisetorRupiah: Number(row['Nilai Disetor'] || 0),
         tglTemuan: new Date().toISOString().split('T')[0],
-        tglBatasWaktu: row['Batas Waktu'] || '2026-08-30',
+        tglBatasWaktu: row['Batas Waktu'] || hitungBatasWaktu(new Date().toISOString().split('T')[0], defaultJangkaWaktuHari),
         statusTindakLanjut: 'Belum TL',
         statusPengirimanEmail: 'Pending',
         isMendesak: false,

@@ -10,7 +10,8 @@ const CONFIG = {
   SHEET_OPD: "Master_OPD",
   SHEET_LOG_EMAIL: "Log_Email",
   SHEET_LOG_HARIAN: "Log_Verifikasi_Harian",
-  SHEET_TEMPLATE: "Email_Template",
+SHEET_TEMPLATE: "Email_Template",
+  SHEET_CONFIG: "Config",
   ADMIN_EMAIL: "admin.inspektorat@kab.go.id",
   SENDER_NAME: "SiGantiRugi - Pengingat Kerugian Daerah"
 };
@@ -136,16 +137,24 @@ function setupSpreadsheetDatabase() {
     ["inspektoratsumbabarat", "admin123", "admin", "Inspektorat Sumba Barat"]
   ]);
 
-  // 6. Sheet Email_Template (Admin Configurable Email Template)
-  let sheetTemplate = ss.getSheetByName(CONFIG.SHEET_TEMPLATE);
-  if (!sheetTemplate) {
-    sheetTemplate = ss.insertSheet(CONFIG.SHEET_TEMPLATE);
-  } else {
-    sheetTemplate.clear();
-  }
   sheetTemplate.getRange(1, 1, 1, 2).setValues([["SUBJEK", "ISI_EMAIL"]])
     .setBackground("#0369a1").setFontColor("#ffffff").setFontWeight("bold");
   sheetTemplate.getRange(2, 1, 1, 2).setValues([[DEFAULT_TEMPLATE.subjek, DEFAULT_TEMPLATE.body]]);
+
+  // 7. Sheet Config (Pengaturan Jangka Waktu & Interval Pengingat)
+  let sheetConfig = ss.getSheetByName(CONFIG.SHEET_CONFIG);
+  if (!sheetConfig) {
+    sheetConfig = ss.insertSheet(CONFIG.SHEET_CONFIG);
+  } else {
+    sheetConfig.clear();
+  }
+  const headersConfig = ["KEY", "VALUE"];
+  sheetConfig.getRange(1, 1, 1, 2).setValues([headersConfig])
+    .setBackground("#b45309").setFontColor("#ffffff").setFontWeight("bold");
+  sheetConfig.getRange(2, 1, 2, 2).setValues([
+    ["defaultJangkaWaktuHari", "60"],
+    ["cronInterval", "Setiap Hari (08.00)"]
+  ]);
 
   Logger.log("✅ Database Spreadsheet SiGantiRugi berhasil dibuat ulang!");
 }
@@ -232,6 +241,11 @@ function doPost(e) {
         break;
       case "addMultipleFindings":
         addMultipleFindingsSheet(body.findings);
+        result.success = true;
+        break;
+      case "updateSmtpConfig":
+        updateSmtpConfig(body.config);
+        result.data = getSmtpConfig();
         result.success = true;
         break;
       default: result.error = "Unknown action: " + body.action;
@@ -342,12 +356,44 @@ function getEmailLogs() {
 }
 
 function getSmtpConfig() {
+  const cfg = readConfig();
   return { useGmailApi: true, smtpHost: "smtp.gmail.com",
     smtpPort: 587, smtpUser: "inspektorat.sigantirugi@gmail.com",
     senderName: CONFIG.SENDER_NAME, enableFailureAlert: true,
     failureAlertRecipient: CONFIG.ADMIN_EMAIL,
-    cronInterval: "Setiap Hari (08.00)",
+    defaultJangkaWaktuHari: Number(cfg.defaultJangkaWaktuHari) || 60,
+    cronInterval: cfg.cronInterval || "Setiap Hari (08.00)",
+    googleSheetUrl: "https://docs.google.com/spreadsheets/d/" + CONFIG.SPREADSHEET_ID + "/edit",
+    appsScriptDeploymentId: "",
+    isSheetSynced: true,
     lastSheetSyncTime: Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss") };
+}
+
+function readConfig() {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(CONFIG.SHEET_CONFIG);
+  const map = {};
+  if (!sheet) return map;
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0]) map[rows[i][0]] = rows[i][1];
+  }
+  return map;
+}
+
+function updateSmtpConfig(config) {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = ss.getSheetByName(CONFIG.SHEET_CONFIG);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEET_CONFIG);
+    sheet.getRange(1, 1, 1, 2).setValues([["KEY", "VALUE"]])
+      .setBackground("#b45309").setFontColor("#ffffff").setFontWeight("bold");
+  } else {
+    const n = sheet.getLastRow();
+    if (n > 1) sheet.getRange(2, 1, n - 1, 2).clearContent();
+  }
+  sheet.appendRow(["defaultJangkaWaktuHari", String(config.defaultJangkaWaktuHari)]);
+  sheet.appendRow(["cronInterval", config.cronInterval]);
 }
 
 function addOpdSheet(opd) {
