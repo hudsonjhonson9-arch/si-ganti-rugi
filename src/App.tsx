@@ -314,6 +314,11 @@ export default function App() {
             onMarkNotificationRead={handleMarkNotifRead}
             onOpenUrgentModal={() => setIsUrgentModalOpen(true)}
             onOpenSettings={() => setIsSettingsModalOpen(true)}
+            onLogout={() => {
+              localStorage.removeItem('sigantirugi-user');
+              setUser(null);
+              setActiveTab('overview');
+            }}
           />
 
           {/* Secondary Main Navigation Tabs Bar */}

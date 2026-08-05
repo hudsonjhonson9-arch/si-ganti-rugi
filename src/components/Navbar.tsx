@@ -6,7 +6,8 @@ import {
   Radio,
   Sun,
   Moon,
-  Settings
+  Settings,
+  LogOut
 } from 'lucide-react';
 import { OPD, UrgentNotification } from '../types';
 import { useTheme } from '../theme';
@@ -21,6 +22,7 @@ interface NavbarProps {
   onMarkNotificationRead: (notifId: string) => void;
   onOpenUrgentModal: () => void;
   onOpenSettings: () => void;
+  onLogout: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -32,7 +34,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   urgentNotifications,
   onMarkNotificationRead,
   onOpenUrgentModal,
-  onOpenSettings
+  onOpenSettings,
+  onLogout
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
@@ -89,6 +92,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-xs text-[var(--text-secondary)] font-medium">{userName}</span>
               <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 uppercase">{userRole}</span>
             </div>
+
+            {/* Logout */}
+            <button
+              onClick={onLogout}
+              className="p-2 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition border border-[var(--border)]"
+              title="Keluar"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
 
             {/* Push Notification Bell */}
             <div className="relative">
